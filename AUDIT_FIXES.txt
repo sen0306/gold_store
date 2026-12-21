@@ -1,0 +1,203 @@
+================================================================================
+            GOLD STORE - FIXES MADE AFTER THE CODE AUDIT (2026-12-10)
+================================================================================
+
+What this file is
+-----------------
+Every change made on 2026-12-10 after a check of the whole project for bugs.
+For each one: the problem, the change, and the files. How the code works now
+is explained in CODE_NOTES.txt.
+
+
+--------------------------------------------------------------------------------
+1. PRICES
+--------------------------------------------------------------------------------
+
+1.1  The shop showed expired prices
+     Problem: The TVs stop showing prices 24 hours after a publish, but the
+              shop kept showing old prices with no time limit.
+     Change:  The shop, the TVs and the "In shop" column on the Products page
+              now all use one setting, VALID_HOURS (24) in config/pricing.php.
+              With nothing published in the last 24 hours, the shop shows
+              "Prices are being updated by HQ" until the admin publishes again.
+     Files:   config/pricing.php, api/published.php, api/product_list.php,
+              api/subscribe.php, frontend/shop.js
+
+1.2  A member discount could push the price below the buyback price
+     Problem: The tier discount came off the sell rate with no lower limit.
+              With the HQ rates of 2026-12-09, a Gold member would pay
+              RM445.41/g while HQ buys gold back at RM474.11/g.
+     Change:  New member_rate(): the member price never goes below the buy rate.
+     Files:   config/pricing.php, api/published.php
+
+1.3  A tiny product weight was saved as 0 g, with price RM0.00
+     Problem: The weight was checked ("above 0") before rounding, so 0.004 g
+              passed and was saved as 0 g.
+     Change:  The weight must be at least 0.01 g.
+     Files:   config/products.php
+
+1.4  Renaming a purity left the old name in product SKUs
+     Problem: SKUs end with the purity name (SKU-COIN-1G-999). A rename kept
+              the old SKUs, which could later block new products.
+     Change:  Renaming a purity rebuilds its products' SKUs in the same
+              transaction.
+     Files:   api/update_purity.php
+
+1.5  The staff calculator showed prices that were never published
+     Problem: It calculated from the latest spot price, so it could differ
+              from what the branch TV showed.
+     Change:  The calculator is now for the admin only. Staff use the TV page.
+              The Calculator card was removed from the staff dashboard.
+              On a new computer the admin can now type the first spot price
+              (before, Recalculate did nothing until a spot price existed).
+     Files:   api/calculator.php, frontend/calculator.js,
+              frontend/calculator.html, frontend/staff_dashboard.html
+     Update 2026-12-10: brought back for staff on request - own branch only,
+              read-only, with a note that customers pay the published rates.
+
+1.6  A TV could save the same prices twice
+     Problem: Two screens of one branch refreshing at the same moment could
+              both save the prices, and the TV would list every purity twice.
+     Change:  The branch's row is locked while one screen checks and saves.
+     Files:   api/subscribe.php
+
+
+--------------------------------------------------------------------------------
+2. LOGINS AND ACCOUNTS
+--------------------------------------------------------------------------------
+
+2.1  One shared login check
+     Problem: 16 files used require_admin() / require_customer(), 8 more
+              wrote the same checks by hand, and the copies had started to
+              differ.
+     Change:  require_role() in config/auth.php, e.g. require_role($pdo, 'Admin').
+              Every API file that needs a login uses it. end_session()
+              replaces the copied logout code.
+     Files:   config/auth.php and every api/ file that needs a login
+
+2.2  Deleted or moved users stayed logged in
+     Problem: Role and branch were only read at login. A deleted staff member
+              kept access, and a moved staff member's TV kept showing the old
+              branch until they logged out.
+     Change:  require_role() reads the account again on every request
+              (refresh_session()). A deleted user gets "Please log in" at
+              once; a moved staff member sees the new branch on the next
+              refresh.
+     Files:   config/auth.php, api/published.php
+
+2.3  Login told not-yet-activated accounts their password was wrong
+     Change:  After the right password, the message is now "Please activate
+              your account first. Check your email, or click "Send it again"
+              below." A wrong password still gets "Invalid email or password".
+     Files:   api/login.php
+
+2.4  Any customer could be permanently deleted in one click
+     Problem: An unfinished TODO left no rule, and "Delete permanently" showed
+              on every customer, active ones too.
+     Change:  Permanent delete only works for a customer who was deleted
+              normally first. The page shows "Delete" for active customers and
+              "Delete permanently" only for deleted ones.
+     Files:   api/delete_customer.php, frontend/customers.js
+
+2.5  The phone rule was different in different places
+     Change:  phone_ok() (10 or 11 digits) is now used by sign-up, the profile
+              page, and adding or editing staff (optional for staff).
+     Files:   config/auth.php, api/register.php, api/update_profile.php,
+              api/create_staff.php, api/update_staff.php
+
+2.6  A wrong password now answers 422 instead of 403
+     Why:     The pages now treat every 403 as "wrong role" and leave the page.
+              A wrong password must stay on the page and show its message.
+     Files:   api/update_profile.php, api/delete_account.php
+
+2.7  logout.php answered {"error": "Logged out"} when it worked
+     Change:  It now answers {"message": "Logged out"}.
+     Files:   api/logout.php
+
+
+--------------------------------------------------------------------------------
+3. PAGES
+--------------------------------------------------------------------------------
+
+3.1  One shared helper file: frontend/api.js
+     Problem: 7 pages had their own copy of post() and 8 had their own Log out
+              code.
+     Change:  frontend/api.js holds API, post() and logout(). Every page except
+              login.php loads it before its own script. A "wrong role" answer
+              (403) sends the user to their own page (a customer to the shop).
+     Files:   frontend/api.js (new), frontend/dashboard.js, every page .html
+              and .js except login.php and index.js
+
+3.2  The calculator page no longer needs the internet
+     Problem: The table used jQuery and DataTables from outside websites.
+              Offline, the table stayed empty and nobody could publish.
+     Change:  The table is built with a plain loop. The 3 outside links were
+              removed, along with the CSS for DataTables and for the old staff
+              read-only view. Each Sell box is matched to its Buy box by
+              position, so a purity name with a " in it cannot break Publish.
+     Files:   frontend/calculator.html, frontend/calculator.js,
+              frontend/calculator.css
+
+3.3  Karat labels come from the database
+     Problem: shop.js had its own karat list for 999, 916 and 750 only, so
+              583 showed without its karat.
+     Change:  published.php sends each purity's karat; the shop shows "583/14K".
+     Files:   api/published.php, frontend/shop.js
+
+3.4  Small clean-ups
+     - history.js: removed a check for an empty markup (that column can never
+       be empty).
+     - customers.js: the "delete permanently" question no longer mentions
+       subscriptions (customers have none).
+     - fail() in config/auth.php has the return type "never", because it
+       always stops the script.
+     - login.php no longer saves role_key in the session (nothing read it).
+
+
+--------------------------------------------------------------------------------
+4. REMOVED
+--------------------------------------------------------------------------------
+
+     api/prices.php, api/update_spot.php
+         No page used them. prices.php had a third, different way of working
+         out prices.
+     buy_discount.sql, spot_price.sql, subscribe.sql
+         One-time database changes that are now part of schema.sql.
+
+
+--------------------------------------------------------------------------------
+5. ADDED
+--------------------------------------------------------------------------------
+
+     schema.sql
+         Creates all 13 tables. Made from the real database with mysqldump.
+         Has no DROP TABLE, so it can never wipe an existing database.
+     seed.sql (changed)
+         Now sets purity_percent directly; the old alter/update lines at the
+         end are gone, so it works right after schema.sql.
+     tests/pricing_test.php
+         12 checks of the money rules. Run from the gold_store folder:
+             C:\xampp\php\php.exe tests/pricing_test.php
+     CODE_NOTES.txt (changed)
+         Updated for every change above, plus a new PART 10: setting up on a
+         new computer (including making the first admin), and the tests.
+
+
+--------------------------------------------------------------------------------
+6. HOW THE CHANGES WERE CHECKED
+--------------------------------------------------------------------------------
+
+     - tests/pricing_test.php was written before the fixes and failed on the
+       two bugs (no member price limit, 0.004 g accepted). After the fixes,
+       all 12 checks pass.
+     - Every PHP file passes PHP's syntax check. Every page script passes a
+       syntax check together with api.js.
+     - A throwaway database was built from schema.sql, seed.sql and the
+       first-admin steps in CODE_NOTES PART 10, then deleted.
+     - 20 live checks against http://localhost/gold_store with temporary
+       test accounts. For example: a deleted staff member's TV is logged out
+       on its next refresh, a moved staff member's TV shows the new branch
+       without logging in again, and renaming a test purity updated its SKU.
+       All test rows were removed afterwards and the counts checked.
+     - Not checked: the pages in a browser, and two TV screens refreshing at
+       the same moment.

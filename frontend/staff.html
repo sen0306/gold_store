@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="staff.css">
+	<script src="api.js" defer></script>
+	<script src="staff.js" defer></script>
+	<title>Gold Store - Manage Staff</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Manage Staff</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<form id="staffForm">
+			<h2 id="formTitle">Add staff</h2>
+			<div class="grid">
+				<input type="text" id="name" placeholder="Full name" required>
+				<input type="email" id="email" placeholder="Email" required>
+				<input type="tel" id="phone" placeholder="Phone number" pattern="[0-9]{10,11}">
+				<select id="branch" required></select>
+				<input type="text" id="code" placeholder="Staff code (max 10)" maxlength="10" required>
+				<input type="password" id="password" placeholder="Password (min 8 characters)" minlength="8" required>
+			</div>
+			<div class="buttons">
+				<button type="submit">Save</button>
+				<button type="button" id="cancelBtn" class="secondary" hidden>Cancel</button>
+			</div>
+			<p id="status"></p>
+		</form>
+
+		<table>
+			<thead>
+				<tr>
+					<th>Name</th>
+					<th>Email</th>
+					<th>Phone</th>
+					<th>Branch</th>
+					<th>Staff code</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody id="rows"></tbody>
+		</table>
+	</main>
+</body>
+</html>

@@ -1,0 +1,93 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+}
+
+body {
+    background: #f6f1e4;
+    color: #2b2b2b;
+    padding: 24px;
+}
+
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+h1 {
+    color: #8a6d1d;
+}
+
+/* The Dashboard link, styled to look like a button */
+#back {
+    display: inline-block;
+    margin-right: 12px;
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+button {
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.filter {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+#status {
+    color: #b00020;
+    min-height: 1.2em;
+    margin-bottom: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+th, td {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+
+td.num {
+    font-variant-numeric: tabular-nums;
+}
+/* Same text size for buttons and the Dashboard link, so they are the same size */
+button,
+#back {
+    font-size: 14px;
+    line-height: 1.2;
+}

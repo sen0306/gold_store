@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="shop.css">
+	<script src="api.js" defer></script>
+	<script src="shop.js" defer></script>
+	<title>Gold Jewellery &amp; Bullion - Gold Store</title>
+</head>
+<body>
+	<!-- The gold colour of the jewellery pictures (shop.js), defined once. Not display:none: some browsers then drop the gradient. -->
+	<svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+		<linearGradient id="goldFill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100">
+			<stop offset="0" stop-color="#fff1a8"/>
+			<stop offset="0.45" stop-color="#f2c81f"/>
+			<stop offset="0.7" stop-color="#d9a400"/>
+			<stop offset="1" stop-color="#f7dd6a"/>
+		</linearGradient>
+	</svg>
+
+	<!-- ===== Header: menu left, name centre, icons right ===== -->
+	<header class="topbar">
+		<nav class="menu">
+			<a href="#shop">Gold Jewellery &amp; Bullion</a>
+			<a href="#gold-rate">Gold Price</a>
+		</nav>
+
+		<a href="#" class="wordmark">GOLD STORE</a>
+
+		<div class="actions">
+			<div class="profile">
+				<button id="profileBtn" class="icon" type="button" aria-label="Profile">
+					<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.5c1.4-2.2 3.4-3.3 5.8-3.3s4.4 1.1 5.8 3.3"/></svg>
+				</button>
+				<div id="profileMenu" class="profile-menu" hidden>
+					<p class="pm-name" id="pmName"></p>
+					<p class="pm-tier" id="pmTier"></p>
+					<dl>
+						<dt>Email</dt><dd id="pmEmail"></dd>
+						<dt>Phone</dt><dd id="pmPhone"></dd>
+					</dl>
+					<button id="editProfileBtn" class="btn-outline" type="button">Edit profile</button>
+					<button id="logoutBtn" class="btn" type="button">Log out</button>
+					<button id="loginBtn" class="btn" type="button" hidden>Log in / Register</button>
+				</div>
+			</div>
+			<button id="cartBtn" class="icon" type="button" aria-label="Cart">
+				<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+				<span id="cartCount" class="count">0</span>
+			</button>
+		</div>
+	</header>
+
+	<!-- ===== Today's gold price strip ===== -->
+	<section class="price-strip" id="prices">
+		<span class="ps-title">Today's Gold Price</span>
+		<div class="ps-viewport">
+			<div id="rates" class="ps-track"></div>
+		</div>
+		<span id="updated" class="ps-updated"></span>
+	</section>
+
+	<main id="shop">
+		<h1 class="title">Gold Jewellery &amp; Bullion</h1>
+		<p id="perk" class="perk" hidden></p>
+		<p id="status" class="status"></p>
+
+		<!-- Toolbar: hide filters on the left, sort on the right -->
+		<div class="toolbar">
+			<button id="toggleFilters" class="link-btn" type="button">
+				<svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5L4 5z"/></svg>
+				<span id="toggleText">Hide filters</span>
+			</button>
+			<span id="resultCount" class="result-count"></span>
+			<label class="sort">
+				Sort by
+				<select id="sort">
+					<option value="featured">Featured</option>
+					<option value="price-asc">Price, low to high</option>
+					<option value="price-desc">Price, high to low</option>
+				</select>
+			</label>
+		</div>
+
+		<div class="layout">
+			<!-- Filters -->
+			<aside id="filters" class="filters">
+				<details open>
+					<summary>Product type</summary>
+					<div id="typeFilters"></div>
+				</details>
+				<details open>
+					<summary>By material</summary>
+					<div id="purityFilters"></div>
+				</details>
+				<details open>
+					<summary>Price</summary>
+					<div class="range">
+						<label class="rm">RM <input type="number" id="minPrice" min="0" placeholder="0"></label>
+						<span>–</span>
+						<label class="rm">RM <input type="number" id="maxPrice" min="0" placeholder="Max"></label>
+					</div>
+				</details>
+			</aside>
+
+			<!-- Products -->
+			<div id="products" class="grid"></div>
+		</div>
+	</main>
+
+	<!-- ===== Today's daily gold rate ===== -->
+	<section class="gold-rate" id="gold-rate">
+		<h2>Today's Daily Gold Rate</h2>
+		<p id="grUpdated" class="gr-updated"></p>
+		<div id="grCards" class="gr-cards"></div>
+		<p class="gr-note">Prices are for reference only and subject to change without prior notice. Member discounts are already included in the prices shown.</p>
+	</section>
+
+	<footer>
+		<div class="foot-cols">
+			<div>
+				<p class="foot-brand">GOLD STORE</p>
+				<p>Gold prices are published daily by HQ.</p>
+			</div>
+			<div>
+				<p class="foot-head">Shop</p>
+				<p><a href="#shop">Gold Jewellery &amp; Bullion</a></p>
+				<p><a href="#gold-rate">Today's Gold Price</a></p>
+			</div>
+			<div>
+				<p class="foot-head">Help</p>
+				<p>Demo shop for testing only.</p>
+			</div>
+		</div>
+		<p class="copy">&copy; Gold Store</p>
+	</footer>
+
+	<!-- ===== Edit profile window (a <dialog> opens on top of the page) ===== -->
+	<dialog id="profileDialog" class="dialog">
+		<div class="dialog-head">
+			<h2>My profile</h2>
+			<button id="closeProfile" class="icon" type="button" aria-label="Close">&times;</button>
+		</div>
+
+		<form id="profileForm">
+			<label for="pfEmail">Email</label>
+			<input type="email" id="pfEmail" disabled>
+			<p class="hint">Your email cannot be changed.</p>
+
+			<label for="pfName">Full name</label>
+			<input type="text" id="pfName" maxlength="255" required>
+
+			<label for="pfPhone">Phone number</label>
+			<input type="tel" id="pfPhone" pattern="[0-9]{10,11}" title="10 or 11 digits, numbers only" required>
+
+			<p class="sub-head">Change password <span>(optional)</span></p>
+			<label for="pfNewPw">New password</label>
+			<input type="password" id="pfNewPw" minlength="8" autocomplete="new-password" placeholder="Leave empty to keep it">
+
+			<label for="pfCurPw">Current password</label>
+			<input type="password" id="pfCurPw" autocomplete="current-password" placeholder="Needed only to change the password">
+
+			<p id="pfMsg" class="form-msg"></p>
+			<button type="submit" class="btn">Save changes</button>
+		</form>
+
+		<div class="danger-zone">
+			<p class="sub-head">Delete account</p>
+			<p class="hint">Your account will be closed and you will be logged out. This cannot be undone.</p>
+			<label for="delPw">Password</label>
+			<input type="password" id="delPw" autocomplete="current-password">
+			<p id="delMsg" class="form-msg"></p>
+			<button id="deleteBtn" class="btn-danger" type="button">Delete my account</button>
+		</div>
+	</dialog>
+
+	<!-- ===== Cart drawer ===== -->
+	<div id="overlay" class="overlay" hidden></div>
+	<aside id="cart" class="cart" aria-label="Cart">
+		<div class="cart-head">
+			<h2>Your bag</h2>
+			<button id="closeCart" class="icon" type="button" aria-label="Close cart">&times;</button>
+		</div>
+		<ul id="cartItems" class="cart-items"></ul>
+		<p id="cartEmpty" class="cart-empty">Your bag is empty.</p>
+		<div class="cart-foot">
+			<div class="total"><span>Subtotal</span><strong id="cartTotal">RM0.00</strong></div>
+			<button id="checkoutBtn" class="btn" type="button">Checkout</button>
+		</div>
+	</aside>
+</body>
+</html>

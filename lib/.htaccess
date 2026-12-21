@@ -1,0 +1,2 @@
+# Only PHP includes may read these files, not the browser
+Require all denied

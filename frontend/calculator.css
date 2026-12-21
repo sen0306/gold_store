@@ -1,0 +1,200 @@
+/* ===== Page ===== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+}
+
+body {
+    background: #f6f1e4;
+    color: #2b2b2b;
+    padding: 24px;
+}
+
+main {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+h1 {
+    color: #8a6d1d;
+}
+
+/* The Dashboard link, styled to look like a button */
+#back {
+    display: inline-block;
+    margin-right: 12px;
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+button {
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* ===== Spot price row ===== */
+
+.spot-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.spot-row input {
+    width: 140px;
+    padding: 8px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+/* ===== Messages ===== */
+
+#status {
+    color: #b00020;
+    margin-bottom: 8px;
+}
+
+/* Staff only: says these are suggested rates, not the published ones */
+#note {
+    color: #8a6d1d;
+    margin-bottom: 8px;
+}
+
+#result {
+    color: #2e7d32;
+}
+
+/* ===== White box around the table ===== */
+
+.card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+/* Lets the table scroll sideways if it is too wide */
+.table-scroll {
+    overflow-x: auto;
+    border-radius: 10px 10px 0 0;
+}
+
+/* ===== Rates table ===== */
+
+#rates {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#rates th,
+#rates td {
+    padding: 8px 10px;
+    text-align: center;
+    border-bottom: 1px solid #f0ebdd;
+}
+
+#rates th {
+    background: #faf6ec;
+    color: #6b5516;
+    font-size: 14px;
+}
+
+/* Location column on the left, names kept on one line */
+#rates .col-loc {
+    text-align: left;
+    white-space: nowrap;
+}
+
+#rates td.col-loc {
+    font-weight: bold;
+}
+
+/* A line between each purity group */
+#rates .col-purity,
+#rates .col-buy {
+    border-left: 1px solid #efe6d0;
+}
+
+/* ===== Boxes inside the table ===== */
+
+/* Boxes the admin can type in */
+#rates input {
+    width: 6.5rem;
+    padding: 5px;
+    font-size: 15px;
+    text-align: right;
+    background: #fffdf8;
+    border: 1px solid #d9cba4;
+    border-radius: 4px;
+}
+
+/* The box being typed in */
+#rates input:focus {
+    outline: none;
+    border-color: #8a6d1d;
+    background: #fff;
+}
+
+#rates input.markup,
+#rates input.discount {
+    width: 5rem;
+}
+
+#rates input.sell {
+    font-weight: bold;
+}
+
+/* Staff cannot edit, so the boxes look like plain text (after :focus, so a click does not outline them) */
+#rates input[readonly],
+.spot-row input[readonly] {
+    background: transparent;
+    border-color: transparent;
+}
+
+/* Publish tick boxes */
+#rates input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #8a6d1d;
+}
+
+/* ===== Bottom of the box: message + Publish button ===== */
+
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: #faf6ec;
+    border-radius: 0 0 10px 10px;
+}
+
+#publishBtn {
+    padding: 12px 28px;
+    font-size: 16px;
+}
+
+/* Same text size for buttons and the Dashboard link, so they are the same size */
+button,
+#back {
+    font-size: 14px;
+    line-height: 1.2;
+}

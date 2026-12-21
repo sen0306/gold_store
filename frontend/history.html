@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="history.css">
+	<script src="api.js" defer></script>
+	<script src="history.js" defer></script>
+	<title>Gold Store - Rate History</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Rate History</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<div class="filter">
+			<label for="branch">Branch</label>
+			<select id="branch">
+				<option value="">All branches</option>
+			</select>
+		</div>
+
+		<p id="status"></p>
+
+		<table>
+			<thead>
+				<tr>
+					<th>Published at</th>
+					<th>Branch</th>
+					<th>Purity</th>
+					<th>Markup %</th>
+					<th>Buy (RM/g)</th>
+					<th>Sell (RM/g)</th>
+					<th>Published by</th>
+				</tr>
+			</thead>
+			<tbody id="rows"></tbody>
+		</table>
+	</main>
+</body>
+</html>

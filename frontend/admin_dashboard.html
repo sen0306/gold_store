@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="dashboard.css">
+	<script src="api.js" defer></script>
+	<script src="dashboard.js" defer></script>
+	<title>Gold Store - Admin Dashboard</title>
+</head>
+<body data-role="Admin">
+	<main>
+		<header>
+			<h1>Admin Dashboard</h1>
+			<button id="logoutBtn" type="button">Log out</button>
+		</header>
+		<p id="welcome"></p>
+		<div class="cards">
+			<a class="card" href="calculator.html">
+				<h2>Rate Calculator</h2>
+				<p>Calculate, edit and publish rates.</p>
+			</a>
+			<a class="card" href="staff.html">
+				<h2>Manage Staff</h2>
+				<p>Add, edit and remove staff accounts.</p>
+			</a>
+			<a class="card" href="customers.html">
+				<h2>Manage Customers</h2>
+				<p>View, delete or permanently remove customer accounts.</p>
+			</a>
+			<a class="card" href="products.html">
+				<h2>Manage Products</h2>
+				<p>Add, edit and remove the bars and coins sold in the shop.</p>
+			</a>
+			<a class="card" href="purities.html">
+				<h2>Manage Purities</h2>
+				<p>Add, edit and switch gold purities on or off (max 8 on).</p>
+			</a>
+            <a class="card" href="history.html">
+				<h2>Rate History</h2>
+			<p>See previously published rates.</p>
+			</a>
+		</div>
+	</main>
+</body>
+</html>

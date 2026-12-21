@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="staff.css">
+	<script src="api.js" defer></script>
+	<script src="purities.js" defer></script>
+	<title>Gold Store - Manage Purities</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Manage Purities</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<form id="purityForm">
+			<h2 id="formTitle">Add purity</h2>
+			<div class="grid">
+				<input type="text" id="name" placeholder="Name, e.g. 585" maxlength="10" required>
+				<input type="number" id="karat" placeholder="Karat (1-24)" min="1" max="24" step="1" required>
+				<output id="percent">Purity %: -</output>
+			</div>
+			<div class="buttons">
+				<button type="submit">Save</button>
+				<button type="button" id="cancelBtn" class="secondary" hidden>Cancel</button>
+			</div>
+			<p id="status"></p>
+		</form>
+
+		<p id="count"></p>
+		<table>
+			<thead>
+				<tr>
+					<th>Name</th>
+					<th>Karat</th>
+					<th>Purity %</th>
+					<th>Status</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody id="rows"></tbody>
+		</table>
+	</main>
+</body>
+</html>

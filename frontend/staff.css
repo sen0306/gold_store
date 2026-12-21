@@ -1,0 +1,131 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+}
+
+body {
+    background: #f6f1e4;
+    color: #2b2b2b;
+    padding: 24px;
+}
+
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+h1 {
+    color: #8a6d1d;
+}
+
+/* The Dashboard link, styled to look like a button */
+#back {
+    display: inline-block;
+    margin-right: 12px;
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+button {
+    padding: 10px 16px;
+    background: #8a6d1d;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button.secondary {
+    background: #888;
+}
+
+button.danger {
+    background: #b00020;
+}
+
+form {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+form h2 {
+    margin-bottom: 12px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+input:disabled {
+    background: #eee;
+}
+
+.buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+#status {
+    margin-top: 12px;
+    min-height: 1.2em;
+}
+
+#status.ok {
+    color: #2e7d32;
+}
+
+#status.error {
+    color: #b00020;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+td button {
+    margin-right: 6px;
+    padding: 6px 12px;
+}
+/* Same text size for buttons and the Dashboard link, so they are the same size */
+button,
+#back {
+    font-size: 14px;
+    line-height: 1.2;
+}

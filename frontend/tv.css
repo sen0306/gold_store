@@ -1,0 +1,59 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+}
+
+body {
+    background: #111;
+    color: #f5e6b3;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+main {
+    width: 90%;
+    max-width: 1200px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 4rem;
+    color: #d4af37;
+    margin-bottom: 32px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 3rem;
+}
+
+th, td {
+    padding: 20px;
+    border-bottom: 2px solid #333;
+}
+
+th {
+    color: #d4af37;
+    font-size: 1.8rem;
+    text-transform: uppercase;
+}
+
+#updated, #status {
+    font-size: 1.5rem;
+    color: #999;
+    margin-top: 24px;
+}
+
+#status {
+    color: #e57373;
+}
+/* Shown when HQ has no valid prices for this branch */
+td.pending {
+    color: #999;
+    font-size: 2.5rem;
+}

@@ -1,0 +1,1092 @@
+================================================================================
+                    GOLD STORE - CODE NOTES FOR A JUNIOR DEVELOPER
+================================================================================
+
+How to use these notes
+----------------------
+- Read PART 1 to PART 3 first. They explain the big picture and the patterns
+  that repeat in almost every file. Once you know those, each file is easy.
+- Then read PART 4 (file by file) with the real file open next to it.
+- PART 5 walks through whole features from click to database.
+- PART 7 has links to free websites where you can study each topic.
+- PART 10 shows how to set the project up on a new computer and run the tests.
+- Words in [brackets] are explained in the GLOSSARY (PART 6).
+
+
+================================================================================
+PART 1 - THE BIG PICTURE
+================================================================================
+
+The project has three layers. Every feature goes through all three:
+
+   BROWSER (frontend/)          SERVER (api/)               DATABASE (MySQL)
+   HTML + CSS + JavaScript  --> PHP files that answer  -->  tables that store
+   what the user sees           requests with JSON          everything
+
+   1. The user clicks something on a page (e.g. "Publish").
+   2. JavaScript sends a request to a PHP file with fetch() (e.g. api/publish.php).
+   3. The PHP file checks who you are, checks the data, talks to MySQL.
+   4. PHP answers with JSON, e.g. {"message": "Published"}.
+   5. JavaScript reads the JSON and updates the page.
+
+The pages never talk to the database directly. Only PHP does. This is
+important for security: the browser can be changed by anyone, the server cannot.
+
+Who can do what (the 3 [roles]):
+   Admin     - calculates and publishes prices, manages staff, customers
+               purities (max 8) and products, sees history
+   Staff     - shows the TV screen with their own branch's published prices
+   Customer  - registers, activates by email, shops on shop.html, edits their
+               own name/phone/password, can delete their own account
+   Guest     - anyone not logged in. Can browse shop.html and see prices
+               (no tier discount), but must log in to check out
+
+XAMPP gives you Apache (runs PHP and serves the files) and MySQL/MariaDB
+(the database). The site lives at http://localhost/gold_store/ - the root
+index.php redirects to the public shop. Staff and admins use frontend/login.php.
+
+
+================================================================================
+PART 2 - FOLDER MAP
+================================================================================
+
+gold_store/
+|-- api/            PHP "endpoints". Each file = one job. They only return JSON
+|                   (except activate.php, which redirects to the login page).
+|-- config/         Shared PHP code and settings. Browsers are blocked from it
+|                   by config/.htaccess. Contains db.php and mail.php (SECRETS).
+|-- frontend/       The pages: .html/.php (structure), .css (look), .js (behaviour)
+|-- lib/PHPMailer/  A library (someone else's code) for sending email.
+|-- index.php       Landing page: just redirects the browser to the shop.
+|-- schema.sql      Creates all 13 tables (made from the real database, PART 10).
+|-- erd.drawio      Diagram of all tables and how they link (matches schema.sql).
+|                   Edit it at app.diagrams.net, then export a new erd.png.
+|                   Table changed? Change schema.sql AND this diagram.
+|-- erd.png         Picture of erd.drawio, for a quick look.
+|-- seed.sql        Starting data: roles, tiers, purities, branches, products.
+|-- tests/          pricing_test.php checks the money rules (PART 10).
+|-- AUDIT_FIXES.txt What was changed after the code audit of 2026-12-10, and why.
+|-- RELEASE_NOTES.md Version history (1.0, 2.0, ...). X.0 = new feature,
+|                   X.1 = fixes. Add a section here for every release.
+`-- CODE_NOTES.txt  This file.
+
+Pages and their files:
+   login.php        + style.css      + index.js        Login and Register
+   admin_dashboard.html / staff_dashboard.html + dashboard.css + dashboard.js
+   calculator.html  + calculator.css + calculator.js   Rate calculator
+   history.html     + history.css    + history.js      Old published rates
+   staff.html       + staff.css      + staff.js        Manage staff accounts
+   customers.html   + staff.css      + customers.js    Manage customer accounts
+   purities.html    + staff.css      + purities.js     Manage gold purities
+   products.html    + staff.css      + products.js     Manage jewellery, coins and bars
+   tv.html          + tv.css         + tv.js           Branch TV price display
+   shop.html        + shop.css       + shop.js         Customer shop
+   api.js  - not a page: post() and logout() shared by every page except
+             login.php. Each page loads it first: <script src="api.js" defer>.
+
+
+================================================================================
+PART 3 - PATTERNS THAT REPEAT EVERYWHERE
+================================================================================
+
+Learn these once and you can read 80% of the project.
+
+--------------------------------------------------------------------------------
+3.1  The shape of almost every PHP file in api/
+--------------------------------------------------------------------------------
+
+    <?php
+    require __DIR__ . '/../config/db.php';       // (a) connect to MySQL -> $pdo
+    require __DIR__ . '/../config/auth.php';     //     the shared helpers (below)
+    header('Content-Type: application/json');    // (b) "my answer is JSON"
+    require_role($pdo, 'Admin');                 // (c)+(d)+(e)+(f) in one line:
+                                                 //   (c) load who is logged in
+                                                 //   (d) only accept POST
+                                                 //   (e) must be logged in
+                                                 //   (f) must have the right role
+
+    $input = json_decode(file_get_contents('php://input'), true);  // (g) read JSON
+    ...check every value...                      // (h) [validation]
+    ...run SQL with prepare()/execute()...       // (i) [prepared statement]
+    echo json_encode([...]);                     // (j) answer
+
+What each part means:
+ (a) require  = "paste that file's code here". db.php creates $pdo, the
+     database connection. __DIR__ is "the folder this file is in".
+ (b) Tells the browser the answer is JSON, not a web page.
+ (c) [Session]: PHP remembers who logged in using a cookie. After
+     session_start(), $_SESSION['uid'] and $_SESSION['role'] are available.
+     They are set in api/login.php.
+ (d) POST is the kind of request that sends data. Refusing GET stops someone
+     from triggering an action just by visiting a URL.
+ (e)(f) [HTTP status codes]: 401 = "you are not logged in",
+     403 = "logged in, but not allowed", 405 = "wrong method",
+     422 = "your data is wrong", 404 = "not found", 409 = "already exists",
+     500 = "server broke". The JavaScript checks these numbers.
+     In this project 403 ALWAYS means "wrong role": post() in api.js leaves
+     the page when it sees one. So a wrong password is 422 ("your data is
+     wrong"), never 403 - otherwise the shop would jump away instead of
+     saying "Current password is wrong".
+ (g) The page sends JSON in the request body. php://input is that raw body.
+     json_decode(..., true) turns it into a PHP array.
+ (h) NEVER trust what the browser sends. Check type, range and length.
+     Example from calculator.php:
+         if (!is_numeric($spot) || $spot <= 0 || $spot >= 100000000) { 422 }
+ (i) See 3.3 below.
+ (j) json_encode turns a PHP array into JSON text for the browser.
+
+config/auth.php gives helpers so no file repeats (c)(d)(e)(f):
+    require_role($pdo, 'Admin')          -> POST only + logged in + Admin, otherwise fail()
+    require_role($pdo, 'Admin', 'Staff') -> the same, but Admin OR Staff
+    require_role($pdo)                   -> any logged-in user (me.php)
+    fail(422, 'message')  -> sets the status code, prints {"error": ...}, stops
+    end_session()         -> logs out (logout.php, delete_account.php)
+    password_ok($pdo, $uid, $password) -> true if it is the user's password
+    phone_ok($phone)      -> true for 10 or 11 digits (every phone check uses it)
+One helper instead of a copy in every file: a security fix is made once.
+
+Why require_role() reads the user from the database on EVERY request
+(refresh_session() in auth.php): the session only remembers what was true
+at login. If the admin deletes a staff member or moves them to another
+branch, an old session would keep the old facts - and the TV page refreshes
+every 30 seconds, so it never logs out. One small query per request keeps
+role, branch and tier up to date, and a deleted user gets 401 at once.
+
+The ?? operator:  $input['email'] ?? ''  means "use $input['email'] if it
+exists, otherwise use ''". It stops "undefined index" errors.
+
+--------------------------------------------------------------------------------
+3.2  Talking to the database with PDO
+--------------------------------------------------------------------------------
+
+config/db.php makes $pdo with two important settings:
+   ERRMODE_EXCEPTION  - a SQL error throws an exception (you can catch it)
+   FETCH_ASSOC        - rows come back as ['column' => value] arrays
+
+Three ways the code reads data:
+   $pdo->query('select ...')->fetchAll()     all rows (only for SQL with NO user input)
+   ...->fetch()                              one row
+   ...->fetchColumn()                        the first value of the first row
+
+--------------------------------------------------------------------------------
+3.3  Prepared statements (the most important security habit)
+--------------------------------------------------------------------------------
+
+    $stmt = $pdo->prepare('select ... from branch where branch_id = ?');
+    $stmt->execute([$code]);
+
+The ? is a placeholder. MySQL receives the SQL and the value SEPARATELY, so a
+value like  ' OR 1=1 --  is treated as plain text, not as SQL.
+Building SQL by gluing strings ("... where id = '" . $id . "'") allows
+[SQL injection]. Every query in this project that uses user input uses ?.
+
+--------------------------------------------------------------------------------
+3.4  Transactions (all-or-nothing)
+--------------------------------------------------------------------------------
+
+    try {
+        $pdo->beginTransaction();
+        ...insert into user...
+        ...insert into user_profile...
+        $pdo->commit();          // save everything
+    } catch (PDOException $e) {
+        $pdo->rollBack();        // undo everything since beginTransaction
+    }
+
+Used when several writes must succeed together. Example: register.php writes
+to user AND user_profile, then sends the email. If the email fails, rollBack()
+removes both rows, so there is never a half-made account.
+
+Error code '23000' = a UNIQUE column already has that value (e.g. the email
+is already registered). The code turns it into a friendly 409 message.
+
+--------------------------------------------------------------------------------
+3.5  Passwords
+--------------------------------------------------------------------------------
+
+    password_hash($password, PASSWORD_BCRYPT)   when saving  -> "$2y$10$..."
+    password_verify($password, $hash)           when logging in -> true/false
+
+The real password is never stored. Even the admin cannot read it back.
+
+--------------------------------------------------------------------------------
+3.6  The shape of almost every JavaScript file in frontend/
+--------------------------------------------------------------------------------
+
+Every page except login.php first loads frontend/api.js, which holds:
+
+    const API = '../api/';                 // where the PHP files are
+
+    async function post(path, body) {      // the helper every page uses
+        const res = await fetch(API + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        if (res.status === 401) {          // not logged in -> go to login
+            window.location.href = 'login.php';
+            return null;
+        }
+        if (res.status === 403) {          // wrong role -> staff dashboard,
+            window.location.href = 'staff_dashboard.html';  // which passes
+            return null;                   // everyone on to their own page
+        }
+        return { ok: res.ok, data: await res.json() };  // res.ok: 200-299
+    }
+
+    async function logout() { ... }        // asks twice, then logs out
+
+The page's own script comes after it and just uses them:
+    const result = await post('staff_list.php');
+    if (!result) return;                   // null = we are leaving the page
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+Scripts loaded with <script> share one global space, so a page script must
+NOT declare "const API" or "function post" again (the browser would stop
+with "Identifier 'API' has already been declared").
+
+Key ideas:
+ - fetch() sends a request without reloading the page.
+ - async / await: fetch takes time. "await" pauses this function until the
+   answer arrives, without freezing the page. Only allowed inside "async".
+ - JSON.stringify(obj) turns a JS object into JSON text; res.json() does the
+   opposite.
+ - try { ... } catch (err) { ... }  catches "server unreachable" errors and
+   shows "Cannot reach the server" instead of breaking silently.
+
+--------------------------------------------------------------------------------
+3.7  Changing the page (the DOM)
+--------------------------------------------------------------------------------
+
+    document.getElementById('status')        find one element by its id="..."
+    document.querySelectorAll('#rates tr')   find many with a CSS selector
+    el.textContent = 'Hello'                 set text (SAFE)
+    el.innerHTML = '<b>Hi</b>'               set HTML (DANGEROUS with user data)
+    document.createElement('td')             make a new element
+    parent.append(a, b) / appendChild(a)     put elements inside another
+    el.classList.add('success')              add a CSS class
+    el.hidden = true                         hide an element
+    btn.addEventListener('click', fn)        run fn when clicked
+
+Why textContent and not innerHTML? If a name in the database were
+<img src=x onerror=alert(1)>, innerHTML would RUN it ([XSS]). textContent
+shows it as plain text. calculator.js uses innerHTML for the table only after
+passing every value through esc(), which escapes < > " characters.
+
+--------------------------------------------------------------------------------
+3.8  Forms
+--------------------------------------------------------------------------------
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();      // stop the browser's normal page reload
+        ...read the inputs, call fetch...
+    });
+
+HTML attributes like required, minlength="8", pattern="[0-9]{10,11}" and
+type="email" make the browser check input BEFORE submitting. This is only for
+convenience - the PHP must still check again (see 3.1 h).
+
+
+================================================================================
+PART 4 - FILE BY FILE
+================================================================================
+
+------------------------------- config/ ----------------------------------------
+
+db.php / db.example.php
+   Creates $pdo (the database connection). db.php has the real login and is
+   private; db.example.php is a template that is safe to share.
+
+auth.php
+   fail(), require_role(), refresh_session(), end_session(), password_ok()
+   and phone_ok() (see 3.1).
+   fail() has the return type "never": it always stops the script, and
+   saying so lets the editor know that code after a fail() cannot run.
+   password_ok() is used when an action is dangerous (changing the password,
+   deleting the account): being logged in is not enough, you must also type
+   the password. That protects a customer who forgot to log out on a shared
+   computer.
+
+pricing.php
+   Two tiny functions used by the calculator:
+     buy_rate(spot, purityPercent, discountPercent)
+         = spot x purity% x (1 - discount%)      rounded to 2 decimals
+     sell_rate(spot, purityPercent, markupPercent)
+         = spot x purity% x (1 + markup%)
+   Worked example, spot RM500, 916 gold (91.67%), markup 5%, discount 5%:
+     pure value = 500 x 0.9167        = 458.35
+     sell       = 458.35 x 1.05       = 481.27
+     buy        = 458.35 x 0.95       = 435.43
+   The shop SELLS above the gold value and BUYS BACK below it. The gap is
+   the profit.
+   Also holds MAX_PURITIES (8 switched on at once) and read_purity(), which checks the name and
+   karat sent by the Manage Purities page. The admin never types the purity %:
+   read_purity() calculates it as karat / 24 x 100, rounded to 2 decimals
+   (24K = 100, 22K = 91.67, 18K = 75), the same values seed.sql uses.
+   purities.js shows the same sum as a preview while the admin types.
+   member_rate(sellRate, buyRate, discountPercent): a member's price per gram.
+     The tier discount (Bronze 5%, Silver 10%, Gold 15%) comes off the sell
+     rate, but the result NEVER goes below the buy rate. Without that floor,
+     with HQ selling 999 at 524.01 and buying back at 474.11, a Gold member
+     would pay 445.41 and could sell the gold straight back for a profit of
+     28.70 per gram. publish.php checks buy < sell; the discount must not undo
+     that. (When the floor applies, the "X% off" text in the shop overstates
+     the discount a little. Fine while nobody can reach Silver or Gold.)
+   VALID_HOURS (24): how long a published price is valid. The TV
+     (subscribe.php), the shop (published.php) and the "In shop" column
+     (product_list.php) all use this one constant, so they always agree.
+   All of this is checked by tests/pricing_test.php (PART 10).
+
+products.php
+   PRODUCT_TYPES: every product type, key => name on the pages
+     ('ring' => 'Ring', 'coin' => 'Gold Coin', ...), in the order the shop
+     lists them (jewellery first, then coins, then bars). It is the ONLY
+     list: product_list.php sends it for the admin's Type dropdown,
+     published.php sends each product's type_name for the shop's filters.
+     A new type = one line here (+ a drawing in JEWELLERY_ART in shop.js,
+     otherwise the shop shows it as a coin). Keys must fit varchar(10).
+   read_product($pdo, $input): checks type (a key of PRODUCT_TYPES), name
+   (the design name, e.g. "Rope Chain", 1-60 characters), weight (grams, at
+   least 0.01, then rounded to 2 decimals) and that the purity exists.
+   Returns [type, name, weight, purity_id, sku]. The admin never types the
+   SKU: product_sku() builds it the same way seed.sql did, e.g.
+   SKU-COIN-1G-999, SKU-BAR-1KG-999, SKU-RING-3.12G-916.
+   The name is NOT in the SKU, so two designs with the same type, weight
+   and purity cannot both exist (409). Real pieces almost never weigh the
+   same to 0.01 g; see the "shortcut:" note in create_product.php.
+   product_order_sql($pdo): the ORDER BY shared by product_list.php and
+   published.php: field(p.product_type, 'necklace', ...) puts types in
+   PRODUCT_TYPES order, then highest purity first, then lightest first.
+   Why "at least 0.01" and not "above 0": the weight is rounded AFTER the
+   check, so 0.004 passed "above 0", was saved as 0 g and cost RM0.
+   update_purity.php also uses product_sku(): the SKU ends with the purity
+   name, so renaming a purity rebuilds its products' SKUs.
+
+mail.php / mail.example.php
+   Gmail address + App Password for sending emails. mail.php is SECRET.
+   app_url is the start of the activation link (localhost for now).
+
+mailer.php
+   send_activation_email($to, $name, $link):
+     - loads PHPMailer from lib/
+     - logs in to smtp.gmail.com on port 587 with STARTTLS (encrypted)
+     - builds an HTML email with an "Activate account" button
+     - htmlspecialchars() escapes the name and link so they cannot inject HTML
+     - throws an exception if sending fails (register.php catches it)
+
+.htaccess (in config/ and lib/)
+   "Require all denied" = Apache refuses to serve these files to browsers.
+   PHP's require still works because it reads from disk, not over the web.
+
+-------------------------------- api/ ------------------------------------------
+
+login.php
+   1. Finds the user by email. The SQL joins user + user_profile + role and
+      skips deleted users (is_delete not null).
+   2. password_verify() checks the password.
+   3. Not activated yet (is_active null)? 403 "Please activate your account
+      first..." - checked only AFTER the right password, so this message
+      tells nobody which emails exist.
+   4. session_regenerate_id(true) gives a fresh session id after login
+      (protects against "session fixation").
+   5. Saves uid, role, tier_id, branch_id into $_SESSION.
+   6. Returns the role so index.js knows which page to open.
+   Note: the same message "Invalid email or password" is used for a wrong
+   email and a wrong password, so attackers cannot find out which emails exist.
+
+logout.php
+   end_session() (auth.php): empties $_SESSION, expires the session cookie,
+   destroys the session. Answers {"message": "Logged out"}.
+
+me.php
+   "Who am I?" - returns name, role, branch, email, phone, tier, discount for
+   the logged-in user. Used by the dashboards and the shop's profile menu.
+
+register.php  (customers)
+   1. Validates email, password (8+), name, and phone with phone_ok() - the
+      same rule as update_profile.php, so a customer can always save their
+      profile later.
+   2. Makes a UID, hashes the password, makes a random 64-character
+      activation code with random_bytes().
+   3. Transaction: insert user (not active yet) + user_profile (Customer,
+      Bronze tier).
+   4. Sends the activation email BEFORE commit. If sending fails, rollBack().
+   5. The link is NOT returned to the browser - only the inbox gets it. That
+      proves the person owns the email address.
+
+update_profile.php  (Customer only)
+   A customer edits their OWN profile. Which customer? Always
+   $_SESSION['uid'] - never an id from the request, so nobody can edit
+   someone else's profile by changing the JSON.
+   1. Name must not be empty; phone must be 10-11 digits (phone_ok() in
+      auth.php: preg_match with the [regular expression] /^[0-9]{10,11}$/).
+   2. The email is NEVER read from the request. Even if someone edits the
+      page's JavaScript and sends a new email, it is ignored. This is how
+      "email cannot be changed" is enforced: on the server, not with the
+      disabled box on the page.
+   3. A new password is optional. If given: 8+ characters AND the current
+      password must be correct (password_ok), otherwise 422 (see 3.1: 403
+      would make the page jump away).
+   4. Transaction: update user_profile (name, phone) + user (password hash).
+
+delete_account.php  (Customer only)
+   1. Checks the password with password_ok() (422 if wrong).
+   2. [Soft delete]: sets user.is_delete = now(). login.php only accepts users
+      with is_delete null, so the account can no longer log in.
+   3. Logs the customer out with end_session(), like logout.php. If they are
+      logged in on another device too, that one gets 401 on its next request
+      (refresh_session sees is_delete).
+
+resend_activation.php  (everyone, no login)
+   For "No activation email? Send it again" in the register form (shown
+   only after a Register click).
+   1. Takes only an email. Looks for an account with that email that is
+      NOT active yet and NOT deleted.
+   2. If found, emails the SAME link again (the activation_string saved by
+      register.php). Nothing in the database changes, so an older email's
+      link keeps working too.
+   3. The answer is the same whether or not the account exists ("If ... has
+      an account waiting for activation..."). A different answer would let
+      anyone find out which emails are registered here.
+   No limit on how often it can be clicked (fine on localhost; a real site
+   would allow e.g. one resend per minute).
+
+activate.php
+   Opened from the email link: activate.php?code=....
+   Sets is_active = now() and clears the code (so it can't be reused), then
+   redirects to login.php?activation=success (or =invalid).
+   header('Location: ...') = "browser, go to this page instead".
+
+calculator.php  (Admin and Staff)
+   Admin: every branch, and may try numbers. Staff: their OWN branch only,
+   read-only. (Staff were refused from the audit until 2026-12-10, when the
+   page was brought back for them.)
+   Staff rates are SUGGESTED rates: worked out from the latest saved spot,
+   so they can differ from what the branch TV shows (e.g. the admin hand-
+   edited a Sell box before publishing, or the published rates are over 24
+   hours old). The page says so: customers pay the published rates.
+   Staff cannot publish anything: publish.php is Admin only.
+   1. Spot price: from the request (Admin trying a new number) or the latest
+      saved row in spot_price. None saved yet (new computer)? 404, and the
+      page says to type one and click Recalculate (staff: "the admin has not
+      entered a spot price").
+      For staff, $input is emptied first, so a staff member who sends a spot,
+      markups or discounts by hand still gets the saved numbers.
+   2. Branches: Admin all active branches. Staff only the row where
+      branch_id = $_SESSION['branch_id'] (kept current by refresh_session(),
+      so a staff member moved to another branch sees the new one at once).
+   3. The admin may send "markups" and "discounts" to TRY (nothing is saved).
+      One loop validates both lists (0-100).
+   4. For each branch and each purity: buy_rate() and sell_rate().
+   5. Returns everything as "locations" for the table.
+
+publish.php  (Admin)
+   Saves the rates the admin ticked.
+   1. Checks everything first (branches exist, purities exist, buy < sell,
+      0-100 percents) - nothing is saved if anything is wrong.
+   2. Transaction:
+      - saves the new spot price (only if it came from the request)
+      - saves each branch's markup and buy discount
+      - for each branch+purity row in "publish":
+          same price as before -> just refresh published_at (restarts 24h)
+          changed price        -> copy the OLD row into "history", update it
+          new                  -> insert
+   3. Returns how many rows changed.
+   "for update" in the SELECT locks the row until commit, so two admins
+   publishing at the same time cannot overwrite each other half-way.
+
+history_list.php  (Admin)
+   Last 100 history rows, optional branch filter. The SQL is built in pieces:
+   it only adds "where h.branch_id = ?" when a branch is chosen.
+
+published.php  (everyone, guests too; used by the customer shop)
+   Returns the published rates for a branch (HQ by default) and the product
+   list. Only rates published in the last VALID_HOURS (24) hours count - the
+   same rule as the TV. None? 404 "No current prices for this branch", and
+   the shop shows "Prices are being updated by HQ".
+   Customers get their tier discount with member_rate() (never below the buy
+   rate, see pricing.php).
+   No login needed: a guest has no session, so $role = $_SESSION['role'] ?? null
+   and they simply get the normal price. For a logged-in user,
+   refresh_session() first reads role and tier again (a deleted user becomes
+   a guest).
+   Each rate and product also carries its purity's karat, so the shop can
+   show "999/24K" for any purity the admin adds.
+   Product price = sell rate (per gram) x weight.
+   array_column($rates, 'sell_rate', 'purity') builds a lookup table like
+   ['999' => 477.71, '916' => 437.91].
+
+subscribe.php  (Admin + Staff; used by the TV)
+   Business rule: a published price is valid for 24 hours.
+   1. Gets this branch's publish rows newer than 24 hours.
+   2. If any is new for this branch, copies them all into "subscribe" with
+      the same subscribed_at time (one "subscription").
+   3. Returns the rows with the LATEST subscribed_at that are still valid.
+   4. Nothing valid -> {"status": "pending", "message": "Pending HQ update"}.
+   It asks MySQL for now() so PHP and MySQL time zones cannot disagree.
+   Step 2 first locks the branch's row ("select ... for update" inside a
+   [transaction]). Without the lock, two screens of one branch refreshing at
+   the same moment could both decide "new!" and save the prices twice, and
+   the TV would list every purity twice. With it, the second one waits, then
+   sees the first one's rows.
+   VALID_HOURS comes from config/pricing.php (shared with the shop).
+
+staff_list.php / create_staff.php / update_staff.php / delete_staff.php (Admin)
+   CRUD for staff ([CRUD] = Create, Read, Update, Delete).
+   - create: staff accounts are active immediately (is_active = now()).
+   - update: the password only changes if a new one is typed.
+   - phone is optional for staff, but if given it must pass phone_ok().
+   - delete: a [soft delete] - it sets is_delete = now() instead of removing
+     the row, so old history still points at a real user.
+
+customer_list.php / delete_customer.php (Admin)
+   - list: every customer, soft-deleted ones too (they sort to the bottom),
+     with tier name and is_active / is_delete so the page can show a status.
+   - delete with {"uid", "permanent": false}: [soft delete], same as staff.
+     The customer can no longer log in, but the row stays.
+   - delete with {"uid", "permanent": true}: [hard delete], allowed ONLY
+     for a customer who was soft-deleted first (409 otherwise), so one
+     misclick on an active customer cannot erase them. Every foreign key
+     to user is RESTRICT, so it deletes subscribe rows, then user_profile,
+     then user, inside one [transaction]. If anything fails, rollBack() undoes
+     all of it and the admin gets a 409 error. Cannot be undone.
+   - Both check the role is Customer, so this page can never remove staff.
+
+purity_list.php / create_purity.php / update_purity.php / toggle_purity.php (Admin)
+   Add, edit and switch on/off gold purities (999, 916, ...). The calculator,
+   shop and TV all read the purity table, so a new purity shows up there
+   automatically.
+   - NO DELETE (there used to be delete_purity.php). Products, published
+     prices, history and TV subscriptions all point at the purity, so a
+     purity that was ever used could never be deleted anyway. Instead
+     purity.is_active (1 = on, 0 = off) switches it:
+       OFF = left out of calculator.php (not calculated), publish.php
+       (refused: "Unknown or switched-off purity"), published.php (no rate,
+       so its products leave the shop) and subscribe.php (not on the TV).
+       Still shown on Manage Products ("No - 583 is switched off", and
+       "- off" in the purity dropdown) and on the History page.
+     Switching it back on brings everything back. A rate published less
+     than VALID_HOURS ago shows again at once; an older one needs a new
+     publish, like any other purity.
+   - toggle_purity.php takes { purity_id, is_active: true/false }. It is
+     safe to send twice (switching on something already on does nothing).
+   - Fields are checked by read_purity() in config/pricing.php (shared by
+     create and update so the rules live in one place).
+   - Limit: at most MAX_PURITIES (8) switched ON. Off ones do not count:
+     with no delete, counting every purity would block new ones forever.
+     create AND toggle (when switching on) count inside a [transaction]
+     with "... for update"; the lock stops two admins saving at the same
+     moment from both getting past 8.
+   - Existing database made before is_active: run once in phpMyAdmin
+       alter table purity add column is_active tinyint(1) not null default 1 after purity_percent;
+     (schema.sql already has it for new computers.)
+   - Names must be unique, because publish.php looks purities up by name.
+   - update (rename): every product's SKU ends with the purity name, so the
+     same [transaction] rebuilds the SKUs of that purity's products with
+     product_sku(). Otherwise a renamed 999 would leave "...-999" SKUs behind,
+     and a NEW purity called 999 could not get products ("already exists").
+
+product_list.php / create_product.php / update_product.php / delete_product.php (Admin)
+   CRUD for the jewellery, coins and bars in the shop. There is no copy of
+   the products in shop.html: the shop asks published.php every time it
+   loads, so any change here shows in the shop on the next page load.
+   - Every product has a type, a design name (product_name, e.g. "Pulut
+     Dakap Bracelet"), a weight and a purity. Price is still sell rate x
+     weight: the branch markup IS the workmanship fee ("upah"), so there is
+     no separate fee per product.
+   - Catalogue (seed.sql): 999 for bars, coins and a few 24K pieces; 916 for
+     everyday jewellery and the gold dinar (4.25 g); 750 and 583 for lighter
+     pieces. Bars are 999 only, like a real shop. Jewellery weights are per
+     piece (e.g. 3.12 g), like the tag on a real piece.
+   - Existing database made before product_name: it was added with
+       alter table product add column product_name varchar(60) not null after product_type;
+     then every old row was given a name (schema.sql already has it).
+   - list also returns purity_on (1/0) and in_shop (1/0): published.php
+     SKIPS products whose purity is switched off or has no HQ rate from the
+     last VALID_HOURS hours, so the admin page says why a product is missing
+     ("583 is switched off" / "publish a 583 rate first").
+   - create/update: the product table has two UNIQUE keys, product_sku and
+     (product_type, weight, purity_id). Instead of checking first, the code
+     just tries the insert/update and turns error 23000 into a 409
+     "already exists". update rebuilds the SKU so it always matches.
+   - delete is a [hard delete]: no table points at product. A deleted
+     product still in someone's cart (localStorage) is simply skipped by
+     renderCart() in shop.js.
+
+------------------------------- frontend/ --------------------------------------
+
+login.php + index.js + style.css
+   Two forms in one page; showForm() switches which one has class "active"
+   (CSS shows only .form-box.active).
+   "No activation email? Send it again" (#resendBox) lives in the REGISTER
+   form and is hidden until the user clicks Register. It shows when the
+   answer is OK (new account) or 409 "Email already registered" (that
+   account may never have been activated). It posts the email from that
+   Register click (kept in resendEmail, because the form is cleared after
+   success) to resend_activation.php and shows the answer in #regMessage.
+   A not-activated login gets a message telling them to do exactly that.
+   .form-box is 500px wide and AT LEAST 500px tall (min-height), so it
+   matches gold.jpg beside it. When a long message (e.g. "Registered..." +
+   "Send it again") needs more room, the box grows instead of the text
+   spilling out underneath. The <img> has only a width, no height: in a
+   flex row (.container) an item with no height stretches to the row's
+   height, so the picture always stays as tall as the box.
+   "← Continue shopping" (<a class="back-link">) sits outside both forms,
+   so one link serves login and register. position: absolute pins it to
+   the top-left corner of the page (it no longer takes part in the
+   centred body column). On hover it turns gold, underlines, and the
+   arrow <span> slides left. It is a plain link to shop.html: guests may
+   browse the shop without logging in.
+   (width: 100% did not work: .container has no set width, so the box
+   shrank to fit whatever was inside it.)
+   The page background is a solid champagne colour (#f1e3bc), light enough
+   that the see-through gold form box and its dark text stay readable.
+   body uses flex-direction: column so <header class="logo"> sits above the
+   form. .logo::before / ::after are empty [pseudo-elements] drawn as thin
+   gold lines on each side of the "Gold Store" name.
+   Login: sends email/password, then opens the page for the role using the
+   PAGES object  { Admin: ..., Staff: ..., Customer: 'shop.html' }.
+   Any error (wrong password, or "Please activate your account first") is
+   shown in the #message line. index.js uses plain fetch(), not api.js:
+   here a 401 means "wrong password", not "go to the login page".
+   Register: sends the form to register.php, shows the result.
+   At the bottom: reads ?activation=success from the URL with
+   URLSearchParams and shows the result of clicking the email link.
+   It also reads ?deleted=1 (sent by the shop after "Delete my account") and
+   shows "Your account has been deleted."
+   Show/Hide password: each password input sits in <div class="pw-wrap">
+   with a small eye-icon button. togglePassword(inputId, btn) flips the
+   input's type between "password" and "text" and toggles class "showing"
+   on the button. The icons are SVGs written inside style.css as
+   background images (data: URLs): plain eye = hidden, crossed eye = shown.
+   The button has no text, so aria-label tells screen readers what it does.
+   The button MUST be type="button": inside a <form> a plain <button>
+   is a submit button, so clicking it would send the form.
+   CSS: .pw-wrap is position: relative, so the button (position: absolute)
+   sits inside the right edge of the box.
+
+dashboard.js (admin_dashboard.html + staff_dashboard.html)
+   Each dashboard's <body data-role="Admin"> says who it is for.
+   document.body.dataset.role reads that. If you open the wrong dashboard,
+   me.php tells the script your real role and it sends you to the right one
+   (the HOME object; a customer goes to shop.html). api.js sends every 403
+   here, so this is also how a wrong-role page finds its way home.
+   The staff dashboard has two cards: Rate Calculator (their branch's
+   suggested rates, read-only) and TV Display (the published rates).
+   Logout is logout() from api.js. It asks twice (confirm() returns true for
+   OK, false for Cancel; "if (!confirm(...)) return;" stops on Cancel).
+
+calculator.js  (the biggest page)
+   State variables at the top remember what is on screen:
+     lastSpot, lastMarkups, lastDiscounts - the values used for the rates
+     currently shown. Publish refuses if an input no longer matches them
+     ("Click Recalculate first"), so you never publish rates that do not
+     match the saved markup/discount.
+   render(locations): draws the whole table as one HTML string - a 2-row
+     header (purity on top, Buy/Sell under it) and one row per location with
+     <input> boxes - every value passed through esc() first (see 3.7).
+     It used to use DataTables + jQuery from the internet, with paging,
+     search and sorting all switched off; without internet the table stayed
+     empty and nobody could publish. A plain loop does the same job.
+   recalc(): reads every markup/discount box, validates, remembers which
+     Publish ticks were OFF, calls calculator.php, then restores the ticks.
+   A 'change' listener on the table recalculates as soon as a markup or
+     discount box changes (one listener for all boxes = [event delegation]).
+   publish(): collects ticked rows into JSON and sends them to publish.php.
+     Each Buy box carries data-purity; the Sell box at the same position in
+     the row belongs to the same purity, so they are paired by index.
+   New computer (no spot price saved yet): the page shows "No spot price
+     yet" - type a spot, click Recalculate, then Publish saves it.
+   Staff view: init() asks me.php for the role FIRST, then calls calculate().
+     isAdmin decides how render() draws: staff get readonly boxes (CSS makes
+     input[readonly] look like plain text) and no Publish tick column; init()
+     hides Recalculate and Publish, makes the spot box readonly, points the
+     Dashboard link at staff_dashboard.html, and shows the "Suggested rates"
+     note (#note). The role comes from me.php, not from calculator.php's
+     answer, so the page is right even when calculator.php returns an error.
+     Hiding buttons is only for looks: the server is what stops staff
+     (calculator.php ignores their input, publish.php refuses them).
+
+history.js
+   Fills the branch dropdown once, then reloads the table when it changes.
+   cell() makes a <td> with textContent (safe).
+
+staff.js
+   A table of staff plus one form used for BOTH adding and editing.
+   editingUid = null means "adding"; a uid means "editing that person".
+   startEdit() fills the form; resetForm() clears it; removeStaff() deletes.
+
+purities.js
+   Same pattern as staff.js: one form for add + edit (editingId), a table
+   with a Status column (On/Off), Edit and "Switch off"/"Switch on" buttons
+   (switchPurity(); only switching OFF asks confirm()), and an
+   "N of 8 purities switched on" line. There is no Delete button.
+
+products.js
+   Same pattern again (editingCode). The Type and Purity dropdowns are both
+   filled from product_list.php (types = PRODUCT_TYPES, kept in typeNames to
+   name each row's type). The Name box is the design name the shop shows.
+   showSku() previews the SKU while the admin types, using
+   the same rule as product_sku() in config/products.php (preview only; the
+   server makes the real one).
+
+customers.js
+   Read-only table of customers (reuses staff.css). removeCustomer(c, permanent)
+   asks confirm() first. Active rows only show "Delete"; soft-deleted rows
+   only show "Delete permanently" (delete_customer.php enforces the same).
+
+tv.js
+   Calls subscribe.php every 30 seconds with setInterval() (through post()
+   from api.js). Shows the rates, or "Pending HQ update" across the table
+   (colSpan = 3) when nothing is valid. If the staff account is deleted, the
+   next call gets 401 and the TV goes to the login page.
+
+shop.html + shop.css + shop.js  (customer shop)
+   Header: CSS grid "1fr auto 1fr" = menu | name (always centred) | icons.
+   Price ticker: the rates are added 4 times; CSS moves the row from
+     translateX(-50%) to 0 forever (@keyframes). Because both halves look
+     the same, the restart is invisible. Hovering pauses it.
+   Gold rate section: one grey box per purity, date formatted with
+     toLocaleDateString('en-GB', ...).
+   Filters: <details>/<summary> open and close without JavaScript.
+     visibleProducts() keeps products that match the ticked type/purity and
+     price range, then sorts them. One 'input' listener on the sidebar
+     re-draws the grid whenever anything changes.
+   Filter checkboxes: buildFilters() makes one checkbox per product type and per
+     purity that has products on sale (fillFilter() does the drawing for
+     both). A Map keeps one entry per value in the order first seen, so
+     types follow the server's order; purities are sorted highest first.
+   productName(p): "Rope Chain (8.65G)" = design name + weight.
+   productPicture(p, size): coins and bars are drawn with CSS (gradient +
+     border-radius) with the weight on them ("FINE GOLD" only for 999).
+     Jewellery is a small SVG from JEWELLERY_ART (one per type, in a 100 x 100
+     viewBox), painted with the #goldFill gradient defined once at the top
+     of shop.html. Used big on cards ('art') and small in the cart ('thumb').
+     shop.css has "svg { width: 24px; height: 24px }" for the line icons, so
+     .jewel must set height: auto, or the drawing is squashed to 24 px.
+   Cart: an array of { code, qty } saved in localStorage under
+     'cart:' + email, so it survives a reload. Prices are NOT stored; they
+     are looked up from the latest products every time renderCart() runs.
+     addToCart(): find the item -> qty + 1, or push a new one.
+     changeQty(): +/- and remove when it reaches 0.
+   Profile menu: a click on the icon toggles it; a click anywhere else closes
+     it (e.stopPropagation() stops the first click from closing it again).
+   Guests: loadProfile() calls me.php with plain fetch(), NOT post(), because
+     post() jumps to the login page on 401 and a guest must stay in the shop.
+     If me.php says 401, profile stays null. Then the profile menu shows
+     "Guest" and only a "Log in / Register" button (the member details,
+     Edit profile and Log out get the hidden attribute). The cart is saved
+     under plain 'cart', and Checkout asks the guest to log in. Log out reloads the shop as a guest.
+   post(path, body) comes from api.js, like on every other page. body is
+     optional; when given it is sent as JSON.
+   Purity labels ("999/24K"): purityName(purity, karat). The karat comes
+     from the purity table through published.php, so a purity the admin
+     adds (e.g. 583/14K) is labelled right with no code change.
+   profile: the variable that keeps me.php's answer, so the Edit profile
+     window can be filled in without asking the server again.
+   Edit profile window: a <dialog> element. showModal() opens it on top of
+     the page and dims everything behind it (::backdrop in CSS); close()
+     hides it. Inside:
+       - the email box is disabled (read only) - just a visual hint; the
+         real rule is in update_profile.php
+       - Save changes -> update_profile.php -> on success, loadProfile()
+         runs again so the profile menu shows the new name/phone
+       - Delete my account (red "danger zone") -> needs the password and a
+         confirm() -> delete_account.php -> removes the saved cart from
+         localStorage -> goes to login.php?deleted=1
+   showMsg(target, text, good): writes a message and adds class "ok" when it
+     worked (green) or removes it (red).
+
+The CSS files
+   Each page has its own CSS. Useful things to know:
+   - box-sizing: border-box - width includes padding and border (easier maths)
+   - display: flex - put things in a row/column, align them
+   - display: grid - rows AND columns (product grid, header)
+   - position: sticky; top: 0 - header stays at the top when scrolling
+   - position: fixed + transform: translateX(100%) - the cart drawer hides off
+     the right edge; class "open" moves it to translateX(0)
+   - @media (max-width: 700px) { ... } - rules only for small screens
+   - :hover, :focus - styles when the mouse is over / the box is active
+   - [hidden] attribute hides elements unless the CSS sets display itself
+
+
+================================================================================
+PART 5 - WHOLE FEATURES, STEP BY STEP
+================================================================================
+
+A) LOG IN
+   login.php form -> index.js fetch -> api/login.php checks the password and
+   fills $_SESSION -> answers {"role": "Admin"} -> index.js opens
+   admin_dashboard.html. Every later API call sends the session cookie
+   automatically, so PHP knows who you are, and require_role() reads the
+   account again each time. (Right password but never activated? login.php
+   answers "Please activate your account first".)
+
+B) REGISTER + EMAIL ACTIVATION
+   Register form -> api/register.php saves an INACTIVE user and emails a
+   random code -> user clicks the link in Gmail -> api/activate.php marks the
+   user active and redirects to login.php?activation=success -> index.js
+   shows the green message -> the user can log in (login.php only accepts
+   active users).
+
+C) CALCULATE AND PUBLISH PRICES
+   calculator.html loads -> calculator.php returns rates using the saved
+   spot and each branch's markup/discount -> Admin edits a markup -> the
+   'change' event calls recalc() -> calculator.php returns new rates (nothing
+   saved yet) -> Admin clicks Publish -> publish.php saves spot, markups,
+   discounts and rates, and moves old rates into history.
+   Remember: Recalculate = preview. Publish = save.
+   Staff open the same page and see only their own branch's row, read-only,
+   from the saved spot and their branch's saved markup/discount.
+
+D) BRANCH TV (24-HOUR RULE)
+   tv.html every 30 s -> subscribe.php -> rates newer than 24 h are copied
+   into "subscribe" -> TV shows them. After 24 h without a new publish, the
+   TV shows "Pending HQ update".
+
+E) CUSTOMER SHOP
+   localhost/gold_store/ -> index.php redirects to shop.html ->
+   shop.js -> me.php (profile + cart key, or 401 = guest) -> published.php
+   (HQ rates from the last 24 hours, with the tier discount for members +
+   product prices) -> draws the ticker, gold rate boxes and
+   product grid -> Add to cart updates the array, localStorage and the bag.
+
+F) CUSTOMER EDITS THEIR PROFILE / DELETES THEIR ACCOUNT
+   Profile icon -> Edit profile -> the <dialog> opens, filled from "profile"
+   -> Save changes -> update_profile.php (uses the session's uid, ignores
+   any email, checks the current password only if a new one is typed) ->
+   loadProfile() refreshes the menu.
+   Delete my account -> type password -> confirm() -> delete_account.php
+   (checks the password, sets is_delete, logs out) -> login.php?deleted=1.
+
+
+================================================================================
+PART 6 - GLOSSARY
+================================================================================
+
+API / endpoint   A URL that a program calls to get data or do an action.
+                 Here: each file in api/.
+JSON             Text format for data: {"name": "Ali", "age": 30}.
+Request/Response The browser asks (request); the server answers (response).
+GET / POST       Kinds of request. GET reads (visiting a URL), POST sends data.
+HTTP status code The number in each response: 200 OK, 401, 403, 404, 422, 500...
+Session          Server-side memory of who you are, linked by a cookie.
+Cookie           Small text the browser stores and sends back on every request.
+Role             What kind of user you are (Admin/Staff/Customer).
+Validation       Checking input is the right type, size and range.
+Prepared statement  SQL with ? placeholders; values sent separately (safe).
+SQL injection    An attack where input changes your SQL. Stopped by ?.
+XSS              Cross-site scripting: an attack where data is run as HTML/JS.
+                 Stopped by textContent / escaping.
+Transaction      A group of SQL writes that all succeed or all get undone.
+Hash             One-way scrambling (passwords). You can check it, not reverse it.
+CRUD             Create, Read, Update, Delete.
+Soft delete      Marking a row as deleted (is_delete = time) instead of removing it.
+Hard delete      Really removing the row with DELETE. The data is gone for good.
+Pseudo-element   ::before / ::after - an extra box CSS draws inside an element
+                 without any HTML. Needs content: '' to appear.
+Regular expression  A pattern for checking text. /^[0-9]{10,11}$/ means "from
+                 start (^) to end ($), only digits, 10 or 11 of them".
+Modal / dialog   A window on top of the page that must be closed before using
+                 the page again. HTML has a built-in <dialog> element.
+DOM              The page as objects that JavaScript can read and change.
+Event / listener Something that happens (click, submit, change) / the function
+                 that runs when it happens.
+Event delegation One listener on a parent handles events from all its children.
+async / await    Write code that waits for slow things (network) without freezing.
+localStorage     Browser storage that survives reloads (per site, per browser).
+SMTP             The protocol for sending email. Gmail's server: smtp.gmail.com.
+App Password     A Google password made only for one app; not your real password.
+Library          Code written by others that you include (PHPMailer).
+Lock             "select ... for update" inside a transaction: other requests
+                 that want the same row wait until this one commits.
+Test             A small program that runs your code with known inputs and
+                 checks the answers (tests/pricing_test.php).
+
+
+================================================================================
+PART 7 - WHERE TO STUDY (all free)
+================================================================================
+
+Start here (whole web development path)
+   MDN Learn web development   https://developer.mozilla.org/en-US/docs/Learn
+   freeCodeCamp                https://www.freecodecamp.org/learn
+   W3Schools (quick examples)  https://www.w3schools.com/
+
+HTML and CSS
+   MDN HTML basics       https://developer.mozilla.org/en-US/docs/Learn/HTML
+   MDN CSS               https://developer.mozilla.org/en-US/docs/Learn/CSS
+   Flexbox guide         https://css-tricks.com/snippets/css/a-guide-to-flexbox/
+   Grid guide            https://css-tricks.com/snippets/css/complete-guide-grid/
+   Flexbox game          https://flexboxfroggy.com/
+   Grid game             https://cssgridgarden.com/
+   CSS animations        https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations
+   <details> element     https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details
+   <dialog> element      https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog
+
+JavaScript
+   The Modern JS Tutorial  https://javascript.info/   (best for beginners)
+   MDN JavaScript guide    https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide
+   Using fetch             https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+   async / await           https://javascript.info/async-await
+   The DOM                 https://javascript.info/document
+   Events                  https://javascript.info/events
+   Event delegation        https://javascript.info/event-delegation
+   Array methods (find, filter, map, forEach)
+                           https://javascript.info/array-methods
+   localStorage            https://javascript.info/localstorage
+
+PHP
+   PHP: The Right Way     https://phptherightway.com/
+   PHP manual             https://www.php.net/manual/en/
+   PDO (database)         https://www.php.net/manual/en/book.pdo.php
+   Prepared statements    https://www.php.net/manual/en/pdo.prepared-statements.php
+   Sessions               https://www.php.net/manual/en/book.session.php
+   password_hash          https://www.php.net/manual/en/function.password-hash.php
+   W3Schools PHP          https://www.w3schools.com/php/
+   Regular expressions    https://www.php.net/manual/en/function.preg-match.php
+   Practise regex online  https://regex101.com/
+
+SQL and the database
+   SQLBolt (interactive)  https://sqlbolt.com/
+   MariaDB docs (XAMPP uses MariaDB)  https://mariadb.com/kb/en/documentation/
+   SQL JOINs explained    https://www.w3schools.com/sql/sql_join.asp
+   Transactions           https://www.php.net/manual/en/pdo.transactions.php
+
+HTTP
+   HTTP overview          https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview
+   Status codes           https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+
+Security (read these early - they save you later)
+   SQL injection cheat sheet
+     https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+   XSS cheat sheet
+     https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+   Password storage
+     https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+   Session management
+     https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+
+Libraries used in this project
+   PHPMailer              https://github.com/PHPMailer/PHPMailer
+   Gmail App Passwords    https://support.google.com/accounts/answer/185833
+
+Tools
+   Browser DevTools (F12): Console = JS errors, Network = every fetch and
+   its JSON answer. https://developer.chrome.com/docs/devtools/
+   phpMyAdmin (comes with XAMPP): http://localhost/phpmyadmin to look at tables.
+
+
+================================================================================
+PART 8 - A STUDY PLAN USING THIS PROJECT
+================================================================================
+
+Week 1  HTML/CSS. Open login.php + style.css. Change colours and spacing.
+        Do Flexbox Froggy and Grid Garden. Then read shop.css.
+Week 2  JavaScript basics + DOM. Read index.js line by line. In DevTools
+        Console, try: document.getElementById('email').value = 'test'
+Week 3  fetch + async/await. Open DevTools > Network, log in, and click the
+        login.php request to see what was sent and what came back.
+Week 4  PHP + PDO. Read api/login.php and api/me.php. In phpMyAdmin, run the
+        same SELECT yourself to see the rows.
+Week 5  Read a full feature end to end: PART 5 C (calculator -> publish).
+Week 6  Security: read the OWASP cheat sheets, then find every prepare() and
+        every textContent in the project and explain why it is there.
+
+Small exercises (each one touches all three layers):
+   1. Show the customer's tier ("Bronze member") next to the bag icon.
+   2. Add a "Clear cart" button in the cart drawer.
+   3. Show the buy discount % in the history page (needs a new column in
+      history, saving it in publish.php, and showing it in history.js).
+   4. Add a "per item" limit in addToCart() (e.g. max 2 of any 10KG bar).
+
+Debugging checklist when something does not work:
+   1. F12 > Console - any red JavaScript error?
+   2. F12 > Network - click the request. Status code? What JSON came back?
+   3. C:\xampp\php\logs\php_error_log - PHP errors and error_log() messages.
+   4. phpMyAdmin - is the data in the table what you expected?
+
+
+================================================================================
+PART 9 - THINGS TO KNOW ABOUT THIS PROJECT
+================================================================================
+
+- config/db.php and config/mail.php contain passwords. Never share them.
+  Share the *.example.php files instead.
+- The project uses git (version control). Good reading:
+  https://git-scm.com/book/en/v2  (chapters 1-3)
+  .gitignore lists config/db.php and config/mail.php (the secrets).
+  The other config files hold no passwords, so they ARE committed.
+- Recalculate never saves. Only Publish saves (spot, markups, discounts).
+- A published price is valid for 24 hours everywhere: the TV, the shop and
+  the "In shop" column all use VALID_HOURS. After that the shop shows
+  "Prices are being updated by HQ" until the admin publishes again.
+- No code changes a customer's tier yet: everyone stays Bronze. Silver and
+  Gold exist only in the benefit table.
+- The history page records the markup but not the buy discount.
+- Deleted customer accounts are SOFT deleted: the row stays and the email
+  column is UNIQUE, so the same email cannot register again. To allow that
+  later, either really delete the rows, or change the email of deleted
+  users (e.g. add "deleted-<date>-" in front) when they delete.
+- Changing name/phone does not ask for the password (only password changes
+  and account deletion do).
+- Activation links use app_url = http://localhost/gold_store, so they only
+  work on this computer until the site is hosted somewhere real.
+- Gmail allows about 500 emails per day from one account.
+
+
+================================================================================
+PART 10 - SETTING UP ON A NEW COMPUTER, AND THE TESTS
+================================================================================
+
+Setting up on a new computer
+   1. Install XAMPP, start Apache and MySQL, and put the project in
+      C:\xampp\htdocs\gold_store.
+   2. Copy config/db.example.php to config/db.php and config/mail.example.php
+      to config/mail.php, then fill them in (they are secret, see PART 9).
+   3. phpMyAdmin (http://localhost/phpmyadmin): create a database called
+      gold_store (collation utf8mb4_general_ci), open it, and on the Import
+      tab run schema.sql first, then seed.sql (seed.sql fills the tables
+      that schema.sql creates).
+   4. The first admin. Nobody can sign up as an admin (register.php makes
+      customers, the Staff page makes staff), so make one by hand:
+        a. Make a password hash in a terminal:
+             C:\xampp\php\php.exe -r "echo password_hash('your-password', PASSWORD_BCRYPT);"
+        b. In phpMyAdmin, SQL tab of gold_store, paste the hash and run:
+             insert into user (email, password_hash, UID, is_active)
+                 values ('admin@example.com', 'PASTE-THE-HASH', 'UID_ADMIN00001', now());
+             insert into user_profile (uid, name, role_key)
+                 select 'UID_ADMIN00001', 'Admin', role_key from role where role_name = 'Admin';
+   5. Log in at http://localhost/gold_store/frontend/login.php, open the Rate
+      Calculator, type a spot price, click Recalculate, then Publish. Now the
+      TVs and the shop have prices.
+   6. Test customers, one per tier (optional, to check each tier's discount
+      on shop.html). Register gives everyone Bronze, so Silver and Gold were
+      made by hand on 2026-12-21 the same way as step 4, but with is_active
+      set and the Customer role_key + tier_id in user_profile:
+        silver@test.com  (Silver, 10% off)   password: password123
+        gold@test.com    (Gold, 15% off)     password: password123
+      The Bronze one (5% off) is a normal registered customer. These
+      accounts live only in the local database, not in seed.sql.
+   schema.sql was made from the real database with mysqldump (the command is
+   at the top of the file). After changing a table, make it again the same
+   way, so the file never falls behind the database. It has no DROP TABLE:
+   run on a database that already has the tables, it stops with an error and
+   deletes nothing.
+
+The tests
+   Run (from the gold_store folder):   C:\xampp\php\php.exe tests/pricing_test.php
+   No web server or MySQL needed: the one purity lookup read_product() does
+   goes to a tiny in-memory SQLite database. It prints "ok" or "FAIL" for
+   each check and ends with "All checks passed." (exit code 0) or the number
+   of failures (exit code 1).
+   It checks, with numbers worked out by hand:
+     - buy_rate / sell_rate, including a 916 purity
+     - read_purity: 22K = 91.67%
+     - member_rate: no discount, 5% off, and the floor at the buy rate
+     - read_product: 0.5 g accepted with the right SKU; 0.004 g and 0 g refused
+     - product_sku: 1000 g -> 1KG, 1 g -> 1G
+   The expected numbers are typed in, never calculated by the code being
+   tested - otherwise a wrong formula would happily agree with itself.
+   Run it after every change to config/pricing.php or config/products.php.
+   The line "Warning: PHP Startup: Unable to load dynamic library 'sodium'"
+   comes from XAMPP's PHP settings, not from the project. Ignore it.

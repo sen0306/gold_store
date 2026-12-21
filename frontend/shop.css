@@ -1,0 +1,944 @@
+/* ===== Page ===== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    scroll-behavior: smooth;   /* for anchor links */
+}
+
+body {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    background: #f7f3ea;      /* cream page */
+    color: #222;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Line icons drawn with SVG */
+svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+/* Dark button (Log out, Checkout) */
+.btn {
+    padding: 12px 18px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    background: #222;
+    border: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: #444;
+}
+
+.btn:disabled {
+    background: #bbb;
+    cursor: default;
+}
+
+/* Icon-only button (profile, bag, close) */
+.icon {
+    position: relative;
+    padding: 6px;
+    background: none;
+    border: none;
+    color: #222;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* ===== Header ===== */
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;   /* menu | name | icons */
+    align-items: center;
+    padding: 18px 48px;
+    background: #f9f6ef;
+    border-bottom: 1px solid #ece5d6;
+}
+
+.menu {
+    display: flex;
+    gap: 32px;
+    font-size: 17px;
+}
+
+.menu a {
+    padding-bottom: 4px;
+    border-bottom: 2px solid transparent;
+}
+
+.menu a:hover {
+    border-bottom-color: #222;
+}
+
+.wordmark {
+    grid-column: 2;   /* the middle column, so it stays centred */
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 34px;
+    letter-spacing: 0.04em;
+    color: #d9aa1e;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Little number on the bag icon */
+.count {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 18px;
+    padding: 2px 4px;
+    border-radius: 9px;
+    background: #d9aa1e;
+    color: #fff;
+    font-size: 11px;
+}
+
+/* ===== Profile menu ===== */
+
+.profile {
+    position: relative;
+}
+
+.profile-menu {
+    position: absolute;
+    right: 0;
+    top: 46px;
+    width: 260px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #ece5d6;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.pm-name {
+    font-size: 18px;
+}
+
+.pm-tier {
+    margin: 4px 0 14px;
+    font-size: 13px;
+    color: #b38a12;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.profile-menu dl {
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.profile-menu dt {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #888;
+}
+
+.profile-menu .btn {
+    width: 100%;
+}
+
+/* ===== Gold price strip ===== */
+
+.price-strip {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 12px 48px;
+    background: #fff;
+    border-bottom: 1px solid #ece5d6;
+    font-size: 14px;
+}
+
+.ps-title,
+.ps-updated {
+    white-space: nowrap;   /* stay on one line next to the moving rates */
+}
+
+.ps-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #b38a12;
+}
+
+/* The window the rates scroll through */
+.ps-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* The moving row. It holds 4 copies of the rates, so moving it by half
+   puts copy 3 exactly where copy 1 was, and the loop has no visible jump. */
+.ps-track {
+    display: flex;
+    width: max-content;
+    animation: ticker 30s linear infinite;
+}
+
+/* Pause when the mouse is over it, so the prices can be read */
+.ps-viewport:hover .ps-track {
+    animation-play-state: paused;
+}
+
+/* Left to right: start shifted half-way left, end at 0 */
+@keyframes ticker {
+    from { transform: translateX(-50%); }
+    to   { transform: translateX(0); }
+}
+
+.ps-track > span {
+    padding-right: 48px;
+    white-space: nowrap;
+}
+
+.ps-track b {
+    margin-right: 6px;
+}
+
+.ps-track small {
+    color: #888;
+}
+
+/* People who turn off motion in their system settings get a still row */
+@media (prefers-reduced-motion: reduce) {
+    .ps-track {
+        animation: none;
+    }
+}
+
+.ps-updated {
+    font-size: 12px;
+    color: #888;
+}
+
+/* ===== Title area ===== */
+
+main {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px 48px 60px;
+    scroll-margin-top: 80px;   /* so the sticky header does not cover the title */
+}
+
+.title {
+    margin: 16px 0 8px;
+    font-size: 30px;
+    font-weight: normal;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.perk {
+    text-align: center;
+    color: #b38a12;
+    font-size: 14px;
+}
+
+.status {
+    text-align: center;
+    color: #b00020;
+    margin-top: 8px;
+}
+
+/* ===== Toolbar ===== */
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 24px 0 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid #ece5d6;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #555;
+}
+
+.link-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.link-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sort select {
+    margin-left: 6px;
+    padding: 4px;
+    font: inherit;
+    text-transform: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+/* ===== Filters + grid ===== */
+
+.layout {
+    display: flex;
+    gap: 36px;
+    align-items: flex-start;
+}
+
+.filters {
+    flex: 0 0 240px;
+}
+
+.filters details {
+    padding: 14px 0;
+    border-bottom: 1px solid #ece5d6;
+}
+
+.filters summary {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+/* A − when the group is open, + when closed */
+.filters summary::after {
+    content: "+";
+    color: #888;
+}
+
+.filters details[open] summary::after {
+    content: "−";
+}
+
+.filters label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #444;
+    cursor: pointer;
+}
+
+.filters input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #222;
+}
+
+.range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.range .rm {
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #222;
+    background: #fff;
+    gap: 4px;
+}
+
+.range input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    text-align: right;
+}
+
+.grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px 32px;
+}
+
+/* ===== Product card ===== */
+
+.product {
+    text-align: center;
+}
+
+/* The big white square with the gold drawn in it */
+.art {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    margin-bottom: 16px;
+}
+
+/* Gold shapes made with CSS: a coin (round) or a bar (tall block) */
+.gold {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #7a5c08;
+    font-family: Georgia, serif;
+    text-align: center;
+    background: linear-gradient(135deg, #fff1a8, #f2c81f 45%, #d9a400 70%, #f7dd6a);
+    box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.45), 0 10px 20px rgba(160, 120, 0, 0.25);
+}
+
+.gold.coin {
+    width: 55%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+}
+
+.gold.bar {
+    width: 40%;
+    aspect-ratio: 3 / 5;
+    border-radius: 10px;
+}
+
+.gold .w {
+    font-size: 22px;
+}
+
+.gold .f {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+}
+
+/* Jewellery drawings (JEWELLERY_ART in shop.js), same gold and shadow as the coin and bar */
+.jewel {
+    width: 70%;
+    height: auto; /* the icon rule "svg { height: 24px }" above would squash the drawing */
+    aspect-ratio: 1 / 1;
+    overflow: visible;
+    filter: drop-shadow(0 8px 10px rgba(160, 120, 0, 0.25));
+}
+
+.jewel * {
+    fill: none;
+    stroke: url(#goldFill);
+    stroke-linecap: round;
+}
+
+.jewel .solid {
+    fill: url(#goldFill);
+    stroke: none;
+}
+
+.jewel .shine {
+    stroke: #fff;
+    stroke-opacity: 0.7;
+}
+
+.badge {
+    display: inline-block;
+    padding: 6px 16px;
+    margin-bottom: 12px;
+    border-radius: 20px;
+    background: #f5e7a6;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.product h3 {
+    font-size: 17px;
+    font-weight: normal;
+    text-transform: uppercase;
+}
+
+.purity,
+.price {
+    color: #555;
+    font-size: 15px;
+    margin-top: 4px;
+}
+
+.add {
+    margin-top: 12px;
+    padding: 9px 22px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid #222;
+    cursor: pointer;
+}
+
+.add:hover {
+    background: #222;
+    color: #fff;
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #888;
+    padding: 40px 0;
+}
+
+/* ===== Cart drawer ===== */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.cart {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 30;
+    width: 380px;
+    max-width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #f9f6ef;
+    transform: translateX(100%);   /* hidden off the right edge */
+    transition: transform 0.25s;
+}
+
+.cart.open {
+    transform: translateX(0);
+}
+
+.cart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #ece5d6;
+}
+
+.cart-head h2 {
+    font-size: 16px;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.cart-items {
+    flex: 1;
+    overflow-y: auto;
+    list-style: none;
+    padding: 0 24px;
+}
+
+.cart-items li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid #ece5d6;
+}
+
+/* Small product picture in the cart */
+.thumb {
+    flex: 0 0 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+}
+
+/* The picture is too small for text, so only the weight is shown */
+.thumb .f {
+    display: none;
+}
+
+.thumb .gold {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45), 0 3px 6px rgba(160, 120, 0, 0.25);
+}
+
+.thumb .jewel {
+    width: 80%;
+    filter: drop-shadow(0 2px 3px rgba(160, 120, 0, 0.25));
+}
+
+.thumb .gold .w {
+    font-size: 10px;
+}
+
+/* Name and price take the space between the picture and the − / + */
+.ci-info {
+    flex: 1;
+}
+
+.ci-name {
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.ci-price {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #777;
+}
+
+.qty {
+    display: flex;
+    align-items: center;
+    border: 1px solid #222;
+}
+
+.qty button {
+    width: 30px;
+    height: 30px;
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.qty span {
+    min-width: 24px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.cart-empty {
+    padding: 24px;
+    color: #888;
+}
+
+.cart-foot {
+    padding: 20px 24px;
+    border-top: 1px solid #ece5d6;
+}
+
+.total {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    font-size: 16px;
+}
+
+.cart-foot .btn {
+    width: 100%;
+}
+
+/* ===== Today's daily gold rate ===== */
+
+.gold-rate {
+    padding: 64px 48px;
+    background: #fff;
+    text-align: center;
+    scroll-margin-top: 80px;   /* so the sticky header does not cover the title */
+}
+
+.gold-rate h2 {
+    font-size: 30px;
+    font-weight: normal;
+}
+
+.gr-updated {
+    margin-top: 12px;
+    color: #555;
+}
+
+/* One grey box per purity, side by side */
+.gr-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 1300px;
+    margin: 48px auto 40px;
+}
+
+.gr-card {
+    padding: 56px 20px;
+    background: #f4f4f4;
+}
+
+.gr-card h3 {
+    font-size: 30px;
+    font-weight: normal;
+}
+
+.gr-price {
+    margin-top: 12px;
+    font-size: 40px;
+    font-weight: bold;
+}
+
+.gr-price span {
+    font-size: 20px;
+    font-weight: normal;
+    color: #555;
+}
+
+.gr-note {
+    max-width: 800px;
+    margin: 0 auto;
+    color: #555;
+    font-style: italic;
+    line-height: 1.6;
+}
+
+/* ===== Footer ===== */
+
+footer {
+    padding: 48px 48px 24px;
+    background: #f9f6ef;
+    border-top: 1px solid #ece5d6;
+    font-size: 14px;
+    color: #555;
+}
+
+.foot-cols {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px 80px;
+    margin-bottom: 32px;
+}
+
+.foot-cols p {
+    margin-top: 8px;
+}
+
+.foot-brand {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    color: #d9aa1e;
+}
+
+.foot-head {
+    color: #222;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 12px;
+}
+
+.copy {
+    font-size: 12px;
+    color: #999;
+}
+
+/* ===== Smaller screens ===== */
+
+@media (max-width: 1000px) {
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .topbar,
+    main,
+    .price-strip {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .menu {
+        display: none;
+    }
+
+    .wordmark {
+        font-size: 24px;
+    }
+
+    .gold-rate {
+        padding: 40px 16px;
+    }
+
+    .layout {
+        flex-direction: column;
+    }
+
+    .filters {
+        flex: none;
+        width: 100%;
+    }
+
+    .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 16px;
+    }
+}
+
+/* ===== Profile menu: Edit profile button ===== */
+
+.btn-outline {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 11px 18px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #222;
+    background: transparent;
+    border: 1px solid #222;
+    cursor: pointer;
+}
+
+.btn-outline:hover {
+    background: #f4f4f4;
+}
+
+/* ===== Edit profile window ===== */
+
+.dialog {
+    width: 420px;
+    max-width: calc(100% - 32px);
+    max-height: calc(100% - 32px);
+    margin: auto;               /* centre it on the screen */
+    padding: 0;
+    border: none;
+    background: #fff;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+/* The dimmed page behind the window */
+.dialog::backdrop {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid #ece5d6;
+}
+
+.dialog-head h2 {
+    font-size: 16px;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.dialog form,
+.danger-zone {
+    padding: 20px 24px;
+}
+
+.dialog label {
+    display: block;
+    margin: 14px 0 6px;
+    font-size: 13px;
+    color: #555;
+}
+
+.dialog input {
+    width: 100%;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #d6cdb8;
+}
+
+.dialog input:focus {
+    outline: none;
+    border-color: #222;
+}
+
+/* The email box is locked */
+.dialog input:disabled {
+    background: #f4f4f4;
+    color: #777;
+}
+
+.hint {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #888;
+}
+
+.sub-head {
+    margin-top: 22px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.sub-head span {
+    text-transform: none;
+    letter-spacing: 0;
+    color: #888;
+}
+
+.dialog .btn,
+.btn-danger {
+    width: 100%;
+    margin-top: 16px;
+}
+
+/* Red message for errors, green (.ok) when it worked */
+.form-msg {
+    min-height: 1em;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #b00020;
+}
+
+.form-msg.ok {
+    color: #2e7d32;
+}
+
+/* Delete account, separated and in red so it is not clicked by mistake */
+.danger-zone {
+    border-top: 1px solid #ece5d6;
+    background: #fdf6f6;
+}
+
+.danger-zone .sub-head {
+    margin-top: 0;
+    color: #b00020;
+}
+
+.btn-danger {
+    padding: 12px 18px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #b00020;
+    background: #fff;
+    border: 1px solid #b00020;
+    cursor: pointer;
+}
+
+.btn-danger:hover {
+    background: #b00020;
+    color: #fff;
+}

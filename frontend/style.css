@@ -1,0 +1,171 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+}
+
+body {
+    background: #f1e3bc;
+    color: #2b2b2b;
+    display: flex;
+    flex-direction: column; /* header on top, main below it */
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    min-height: 100vh;
+}
+
+.container {
+    margin: 0 15px;
+    display: flex;
+}
+
+.form-box {
+    background: #d4af3756;
+    padding: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    width: 500px; /* same as the gold.jpg next to it; 100% had no parent width to fill */
+    text-align: center;
+    display: none;
+    min-height: 500px; /* grows if a message needs more room; gold.jpg stretches with it (flex row) */
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 44px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #8a6d1d;
+    text-shadow: 1px 1px 0 #f8efd4, 2px 3px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Thin gold lines on both sides of the name */
+.logo::before,
+.logo::after {
+    content: '';
+    width: 60px;
+    height: 2px;
+    background: #d4af37;
+}
+
+.form-box.active {
+    display: block;
+}
+
+.form-box h2 {
+    margin-bottom: 20px;
+}
+
+.form-box p {
+    font-size: 14px;
+}
+
+.form-box a {
+    color: #007bff;
+}
+
+.form-box input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    outline: none;
+    margin: 10px 0;
+    font-size: 16px;
+}
+
+.form-box button {
+    width: 40%;
+    padding: 10px;
+    background: #007bff;
+    color: #fff;
+    border:none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 10px;
+    margin-top: 25px;
+}
+
+.form-box button:hover {
+    background: #0056b3;
+}
+
+/* Show/Hide sits inside the password box; overrides the big .form-box button */
+.pw-wrap {
+    position: relative;
+}
+
+.pw-wrap input {
+    padding-right: 44px; /* typed text must not run under the eye */
+}
+
+/* :hover listed too, else ".form-box button:hover" paints it blue */
+.form-box .pw-toggle,
+.form-box .pw-toggle:hover {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+
+.form-box .pw-toggle.showing,
+.form-box .pw-toggle.showing:hover {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24'/%3E%3Cline x1='1' y1='1' x2='23' y2='23'/%3E%3C/svg%3E");
+}
+
+/* Quiet top-left link, like a store's "Continue shopping" */
+.back-link {
+    position: absolute;
+    top: 24px;
+    left: 32px;
+    color: #6b5a2e;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.back-link span {
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: #8a6d1d;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.back-link:hover span {
+    transform: translateX(-4px); /* arrow nudges left on hover */
+}
+
+.message {
+    margin-top: 15px;
+    color: red;
+}
+
+.message.success {
+    color: green;
+}
+
+#loginForm {
+    margin-top: 80px;
+}
+
+#registerForm {
+    margin-top: 20px;
+    padding: 5px;
+}

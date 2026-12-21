@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="calculator.css">
+	<script src="api.js" defer></script>
+	<script src="calculator.js" defer></script>
+	<title>Gold Store - Rate Calculator</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Rate Calculator</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<div class="spot-row">
+			<label for="spot">Gold spot (RM/g, 999)</label>
+			<input type="number" id="spot" step="0.01" min="0">
+			<button id="recalc" type="button">Recalculate</button>
+		</div>
+
+		<p id="note"></p>
+		<p id="status"></p>
+		<section class="card">
+			<div class="table-scroll">
+				<table id="rates"></table>
+			</div>
+			<div class="card-footer">
+				<p id="result"></p>
+				<button id="publishBtn" type="button">Publish</button>
+			</div>
+		</section>
+	</main>
+</body>
+</html>

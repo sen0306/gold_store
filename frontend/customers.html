@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="staff.css">
+	<script src="api.js" defer></script>
+	<script src="customers.js" defer></script>
+	<title>Gold Store - Manage Customers</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Manage Customers</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<p id="status"></p>
+
+		<table>
+			<thead>
+				<tr>
+					<th>Name</th>
+					<th>Email</th>
+					<th>Phone</th>
+					<th>Tier</th>
+					<th>Status</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody id="rows"></tbody>
+		</table>
+	</main>
+</body>
+</html>

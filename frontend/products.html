@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="staff.css">
+	<script src="api.js" defer></script>
+	<script src="products.js" defer></script>
+	<title>Gold Store - Manage Products</title>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Manage Products</h1>
+			<div>
+				<a id="back" href="admin_dashboard.html">Dashboard</a>
+				<button id="logoutBtn" type="button">Log out</button>
+			</div>
+		</header>
+
+		<form id="productForm">
+			<h2 id="formTitle">Add product</h2>
+			<div class="grid">
+				<select id="type" required></select>
+				<input type="text" id="productName" placeholder="Name, e.g. Rope Chain" maxlength="60" required>
+				<input type="number" id="weight" placeholder="Weight (g), e.g. 3.12" min="0.01" step="0.01" required>
+				<select id="purity" required></select>
+			</div>
+			<p><output id="sku">SKU: -</output></p>
+			<div class="buttons">
+				<button type="submit">Save</button>
+				<button type="button" id="cancelBtn" class="secondary" hidden>Cancel</button>
+			</div>
+			<p id="status"></p>
+		</form>
+
+		<table>
+			<thead>
+				<tr>
+					<th>Type</th>
+					<th>Name</th>
+					<th>Weight</th>
+					<th>Purity</th>
+					<th>SKU</th>
+					<th>In shop</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody id="rows"></tbody>
+		</table>
+	</main>
+</body>
+</html>
