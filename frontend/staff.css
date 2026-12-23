@@ -55,6 +55,19 @@ button.danger {
     background: #b00020;
 }
 
+button.success {
+    background: #2e7d32;
+}
+
+/* The On/Off word in the Manage Purities Status column */
+td.on {
+    color: #2e7d32;
+}
+
+td.off {
+    color: #b00020;
+}
+
 form {
     background: #fff;
     border-radius: 8px;

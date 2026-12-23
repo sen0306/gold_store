@@ -34,7 +34,9 @@ function renderRows(purities) {
     purities.forEach((p) => {
         const on = Number(p.is_active) === 1;
         const tr = document.createElement('tr');
-        tr.append(cell(p.purity_name), cell(p.karat + 'K'), cell(p.purity_percent + '%'), cell(on ? 'On' : 'Off'));
+        const statusCell = cell(on ? 'On' : 'Off');
+        statusCell.className = on ? 'on' : 'off';
+        tr.append(cell(p.purity_name), cell(p.karat + 'K'), cell(p.purity_percent + '%'), statusCell);
 
         const actions = document.createElement('td');
 
@@ -46,7 +48,7 @@ function renderRows(purities) {
         // No delete: products, prices and history point at the purity
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
-        toggleBtn.className = on ? 'danger' : '';
+        toggleBtn.className = on ? 'danger' : 'success';
         toggleBtn.textContent = on ? 'Switch off' : 'Switch on';
         toggleBtn.addEventListener('click', () => switchPurity(p, !on));
 

@@ -37,7 +37,7 @@ async function loadProfile() {
     const res = await fetch(API + 'me.php', { method: 'POST' });
     if (!res.ok) {
         // Guest: keep a guest cart; the menu shows "Guest" and a login button only
-        cart = JSON.parse(localStorage.getItem(cartKey) || '[]');
+        cart = readCart();
         document.getElementById('pmName').textContent = 'Guest';
         document.querySelector('.profile-menu dl').hidden = true;
         document.getElementById('editProfileBtn').hidden = true;
@@ -50,7 +50,7 @@ async function loadProfile() {
 
     // One cart per customer on this browser
     cartKey = 'cart:' + me.email;
-    cart = JSON.parse(localStorage.getItem(cartKey) || '[]');
+    cart = readCart();
 
     document.getElementById('pmName').textContent = me.name;
     document.getElementById('pmEmail').textContent = me.email;
@@ -380,6 +380,20 @@ function addToCart(code) {
 
 function saveCart() {
     localStorage.setItem(cartKey, JSON.stringify(cart));
+}
+
+// The saved cart, or [] if it is not a list of { code, qty }. localStorage can hold anything
+// (an older version of the page, a hand edit), and one bad item would stop the whole shop loading.
+function readCart() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(cartKey) || '[]');
+        if (Array.isArray(saved)) {
+            return saved.filter((i) => i && Number.isInteger(i.code) && Number.isInteger(i.qty) && i.qty > 0);
+        }
+    } catch (err) {
+        // not JSON at all: start with an empty cart
+    }
+    return [];
 }
 
 function changeQty(code, delta) {

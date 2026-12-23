@@ -717,7 +717,9 @@ staff.js
 
 purities.js
    Same pattern as staff.js: one form for add + edit (editingId), a table
-   with a Status column (On/Off), Edit and "Switch off"/"Switch on" buttons
+   with a Status column (On in green, Off in red: td.on / td.off in
+   staff.css), Edit and "Switch off" (red, button.danger) / "Switch on"
+   (green, button.success) buttons
    (switchPurity(); only switching OFF asks confirm()), and an
    "N of 8 purities switched on" line. There is no Delete button.
 
@@ -768,6 +770,12 @@ shop.html + shop.css + shop.js  (customer shop)
      are looked up from the latest products every time renderCart() runs.
      addToCart(): find the item -> qty + 1, or push a new one.
      changeQty(): +/- and remove when it reaches 0.
+     readCart(): reads the saved cart back. localStorage is NOT trusted: it
+       can hold anything (left by an older version of the page, or edited
+       in DevTools). Not JSON, not a list, or an item without a whole-number
+       code and qty > 0 -> that part is thrown away. Before this, a bad
+       guest cart ('{}', 'null', '[null]') crashed renderCart() and the page
+       said "Cannot reach the server" although the server was fine.
    Profile menu: a click on the icon toggles it; a click anywhere else closes
      it (e.stopPropagation() stops the first click from closing it again).
    Guests: loadProfile() calls me.php with plain fetch(), NOT post(), because
@@ -1032,6 +1040,10 @@ PART 9 - THINGS TO KNOW ABOUT THIS PROJECT
 - Activation links use app_url = http://localhost/gold_store, so they only
   work on this computer until the site is hosted somewhere real.
 - Gmail allows about 500 emails per day from one account.
+- "Cannot reach the server" is shown by the try/catch around a page's
+  start-up code, so ANY JavaScript error there shows it, not only network
+  problems. When you see it, open DevTools (F12) -> Console: the real
+  error (e.g. "TypeError: ...") is printed there by console.error(err).
 
 
 ================================================================================
